@@ -99,3 +99,49 @@ export async function getMyBookings(userId: string) {
 
   return bookings.map((b) => ({ ...serializeBooking(b), event: b.event }));
 }
+
+export async function cancelBooking(userId: string, bookingId: string) {
+  return prisma.$transaction(async (tx) => {
+    const booking = await tx.booking.findUnique({
+      where: { id: bookingId },
+      include: { event: true },
+    });
+
+    if (!booking) {
+      throw new AppError(404, 'BOOKING_NOT_FOUND', 'Booking not found');
+    }
+    if (booking.userId !== userId) {
+      throw new AppError(403, 'FORBIDDEN', 'You can only cancel your own booking');
+    }
+    if (booking.status === BookingStatus.CANCELLED) {
+      throw new AppError(409, 'BOOKING_ALREADY_CANCELLED', 'Booking is already cancelled');
+    }
+    if (booking.event.eventDateTime <= new Date()) {
+      throw new AppError(
+        409,
+        'BOOKING_NOT_CANCELLABLE',
+        'Booking cannot be cancelled after event start',
+      );
+    }
+
+    // Guard status in update to prevent double-cancel races.
+    const cancelled = await tx.booking.updateMany({
+      where: { id: bookingId, userId, status: BookingStatus.CONFIRMED },
+      data: { status: BookingStatus.CANCELLED, cancelledAt: new Date() },
+    });
+    if (cancelled.count !== 1) {
+      throw new AppError(409, 'BOOKING_ALREADY_CANCELLED', 'Booking is already cancelled');
+    }
+
+    await tx.event.update({
+      where: { id: booking.eventId },
+      data: { availableSeats: { increment: booking.tickets } },
+    });
+
+    const updated = await tx.booking.findUnique({ where: { id: bookingId } });
+    if (!updated) {
+      throw new AppError(404, 'BOOKING_NOT_FOUND', 'Booking not found');
+    }
+    return serializeBooking(updated);
+  });
+}

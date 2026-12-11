@@ -4,6 +4,10 @@ export const eventIdParamSchema = z.object({
   params: z.object({ id: z.string().uuid() }),
 });
 
+export const bookingIdParamSchema = z.object({
+  params: z.object({ id: z.string().uuid() }),
+});
+
 export const bookTicketsSchema = z.object({
   params: z.object({ id: z.string().uuid() }),
   body: z.object({

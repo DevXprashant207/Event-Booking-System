@@ -3,11 +3,17 @@ import { requireAuth } from '../../middleware/auth.middleware';
 import { requireRole } from '../../middleware/authorize.middleware';
 import { validate } from '../../middleware/validate.middleware';
 import * as controller from './bookings.controller';
-import { addSeatsSchema, bookTicketsSchema } from './bookings.validation';
+import { addSeatsSchema, bookTicketsSchema, bookingIdParamSchema } from './bookings.validation';
 
 export const bookingsRouter = Router();
 
 bookingsRouter.get('/me', requireAuth, controller.getMyBookings);
+bookingsRouter.post(
+  '/:id/cancel',
+  requireAuth,
+  validate(bookingIdParamSchema),
+  controller.cancelBooking,
+);
 
 // Nested under /api/events in app mounting for the :id routes; also provide standalone router for /api/bookings
 export const eventBookingRouter = Router({ mergeParams: true });
