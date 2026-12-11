@@ -42,6 +42,23 @@ export function errorHandler(
     return;
   }
 
+  // Malformed JSON body from express.json()
+  if (
+    typeof err === 'object' &&
+    err !== null &&
+    'type' in err &&
+    (err as { type?: string }).type === 'entity.parse.failed'
+  ) {
+    res.status(400).json({
+      success: false,
+      error: {
+        code: 'INVALID_JSON',
+        message: 'Malformed JSON request body',
+      },
+    });
+    return;
+  }
+
   const isProd = process.env.NODE_ENV === 'production';
   res.status(500).json({
     success: false,
