@@ -4,9 +4,9 @@ Production-quality backend for an event ticket booking platform.
 
 ## Status
 
-- **Phase 0:** Approved (analysis/architecture)
-- **Phase 1:** Complete (awaiting approval) - project setup
-- **Implementation:** Skeleton only (health endpoint + config + tooling). No business features yet.
+- **Phase 0-7:** Approved/complete (per implementation tracker)
+- **Phase 8:** In progress (Swagger/OpenAPI + Postman collection)
+- **Implementation:** Auth, events, bookings, cancellation, integration/security tests, and API docs tooling implemented.
 
 ## Tech Stack
 
@@ -66,6 +66,12 @@ tests/
 
 - `GET /health` -> `200` `{ "success": true, "data": { "status": "ok" } }`
 
+## API Docs (Phase 8)
+
+- Swagger UI: `http://localhost:3000/api-docs`
+- OpenAPI JSON: `http://localhost:3000/api-docs.json`
+- Postman collection: `postman/Event-Booking-System.postman_collection.json` (includes `baseUrl`, `userToken`, `adminToken`, `eventId`, `bookingId` variables)
+
 ## Documentation
 
 - `ARCHITECTURE.md`
@@ -76,9 +82,3 @@ tests/
 - `PHASE_PLAN.md`
 - `CHANGELOG.md`
 - `IMPLEMENTATION_PROGRESS.md`
-
-## Next Step
-
-After review, approve Phase 1 by replying with:
-
-`APPROVE PHASE 1`

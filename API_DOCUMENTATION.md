@@ -2,6 +2,14 @@
 
 Base URL: `http://localhost:3000`
 
+## Swagger / OpenAPI (Phase 8)
+
+- Swagger UI: `GET /api-docs`
+- OpenAPI JSON: `GET /api-docs.json`
+- Postman collection: `postman/Event-Booking-System.postman_collection.json`
+  - Collection variables: `baseUrl`, `userToken`, `adminToken`, `eventId`, `bookingId`
+  - Login requests include test scripts that auto-store tokens into collection variables.
+
 ## Health
 
 ### GET /health
@@ -155,6 +163,24 @@ Base URL: `http://localhost:3000`
 - **Success (200):** `{ "success": true, "data": { "bookings": [ ... ] } }` (includes event summary)
 - **Errors:** `401 UNAUTHORIZED`
 
-### POST /api/bookings/:id/cancel
+### POST /api/bookings/:id/cancel (Authenticated, owner only)
 
-- Planned for Phase 6 (not implemented yet).
+- **Auth:** Bearer token
+- **Params:** `id` (booking UUID)
+- **Rules:** only booking owner can cancel; booking must be `CONFIRMED`; event must not have started; cancellation restores seats exactly once.
+- **Success (200):**
+
+```json
+{
+  "success": true,
+  "data": {
+    "booking": {
+      "id": "uuid",
+      "status": "CANCELLED",
+      "cancelledAt": "2026-12-11T10:00:00.000Z"
+    }
+  }
+}
+```
+
+- **Errors:** `401 UNAUTHORIZED`, `403 FORBIDDEN` (not owner), `404 BOOKING_NOT_FOUND`, `409 BOOKING_ALREADY_CANCELLED`, `409 BOOKING_NOT_CANCELLABLE` (event started), `422 VALIDATION_ERROR`
