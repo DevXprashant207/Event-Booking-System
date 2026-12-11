@@ -57,3 +57,24 @@ All notable changes to this project will be documented in this file.
 - Implemented user bookings endpoint (`GET /api/bookings/me`).
 - Enforced booking rules: integer tickets >= 1, upcoming event only, sufficient seats, total price snapshot at booking time.
 - Prevented overselling using atomic conditional seat update inside Prisma transaction; added concurrency integration test.
+
+### Phase 6 - Booking Cancellation (2026-12-11)
+
+- Implemented booking cancellation endpoint (`POST /api/bookings/:id/cancel`).
+- Enforced owner-only cancellation, pre-event-start rule, and double-cancel prevention.
+- Restored seats transactionally when a booking is cancelled and preserved cancelled bookings in history.
+- Added integration tests for success, ownership denial, admin non-bypass, post-start rejection, double cancel, and state integrity.
+
+### Phase 7 - Integration & Security Testing (2026-12-11)
+
+- Added end-to-end integration tests covering user and admin journeys.
+- Added security-focused tests for unauthorized access, invalid tokens, malformed JSON, invalid UUID/payload inputs, and SQLi-like query handling.
+- Verified DB integrity across failed/successful booking and cancellation flows.
+- Improved error handling for malformed JSON bodies (`400 INVALID_JSON`) discovered during security testing.
+
+### Phase 8 - Documentation & API Tooling (2026-12-11)
+
+- Added Swagger/OpenAPI documentation serving (`/api-docs`, `/api-docs.json`).
+- Added exportable Postman collection with `baseUrl`, `userToken`, `adminToken` (and `eventId`, `bookingId`) variables.
+- Updated README/API documentation with Swagger and Postman usage.
+- Note: CORS tightening intentionally deferred until after frontend development (per user direction).
