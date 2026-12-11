@@ -1,8 +1,9 @@
-import { Link } from 'react-router-dom';
 import { ArrowRight, CalendarDays, MapPin } from 'lucide-react';
 import type { EventItem } from '@/types/api';
 import { formatDateTime, formatPrice } from '@/utils/format';
 import { IMAGES } from '@/assets/images';
+import { Badge } from '@/components/ui/Badge';
+import { LinkButton } from '@/components/ui/LinkButton';
 
 const CATEGORY_IMAGES: Record<string, string> = {
   concert: 'https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?auto=format&fit=crop&w=1200&q=80',
@@ -26,7 +27,7 @@ export function EventCard({ event }: { event: EventItem }) {
   const low = !soldOut && event.availableSeats <= 20;
 
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#11182a] shadow-[0_8px_30px_rgba(0,0,0,0.2)] transition-all duration-300 hover:-translate-y-1.5 hover:border-white/[0.14] hover:shadow-[0_24px_60px_rgba(0,0,0,0.35)]">
+    <article className="group flex h-full flex-col overflow-hidden rounded-[20px] border border-white/10 bg-[#11182a] shadow-[0_8px_30px_rgba(0,0,0,0.2)] transition-all duration-300 hover:-translate-y-1.5 hover:border-white/[0.14] hover:shadow-[0_24px_60px_rgba(0,0,0,0.35)]">
       <div className="relative aspect-[16/10] overflow-hidden bg-[#0e1424]">
         <img
           src={imageForCategory(event.category)}
@@ -38,39 +39,49 @@ export function EventCard({ event }: { event: EventItem }) {
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#11182a] via-black/10 to-black/10" />
         <div className="absolute left-4 top-4 flex gap-2">
-          <span className="inline-flex rounded-full border border-white/10 bg-black/25 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-white backdrop-blur-md">
-            {event.category}
-          </span>
+          <Badge variant="default" size="md">{event.category}</Badge>
         </div>
         <div className="absolute bottom-4 left-4">
-          <span className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-medium backdrop-blur-md ${soldOut ? 'bg-rose-500/20 text-rose-200 ring-1 ring-rose-400/20' : low ? 'bg-amber-400/15 text-amber-200 ring-1 ring-amber-300/20' : 'bg-emerald-400/15 text-emerald-200 ring-1 ring-emerald-300/20'}`}>
-            {soldOut ? 'Sold out' : low ? `Only ${event.availableSeats} left` : `${event.availableSeats} seats available`}
-          </span>
+          {soldOut ? (
+            <Badge variant="danger" size="md">Sold out</Badge>
+          ) : low ? (
+            <Badge variant="warning" size="md">Only {event.availableSeats} left</Badge>
+          ) : (
+            <Badge variant="success" size="md">{event.availableSeats} seats available</Badge>
+          )}
         </div>
       </div>
 
       <div className="flex flex-1 flex-col p-6">
-        <p className="text-xs font-medium tracking-wide text-[#8f9bb6]">{formatDateTime(event.eventDateTime)}</p>
-        <h3 className="mt-3 font-display text-xl font-semibold leading-snug tracking-[-0.01em] text-white">
+        <p className="text-[11px] font-medium tracking-wide text-[#8f9bb6]">{formatDateTime(event.eventDateTime)}</p>
+        <h3 className="mt-3 min-h-[56px] font-['Plus_Jakarta_Sans'] text-[1.25rem] font-semibold leading-[1.375] tracking-[-0.01em] text-white line-clamp-2">
           {event.name}
         </h3>
         <div className="mt-4 space-y-2 text-sm text-[#a6b2ca]">
-          <p className="flex items-center gap-2"><MapPin size={14} className="shrink-0 text-[#7c88a5]" />{event.venue}</p>
-          <p className="flex items-center gap-2"><CalendarDays size={14} className="shrink-0 text-[#7c88a5]" />{formatDateTime(event.eventDateTime)}</p>
+          <p className="flex items-center gap-2.5">
+            <MapPin size={20} strokeWidth={1.75} className="shrink-0 text-[#7c88a5]" />
+            <span className="truncate">{event.venue}</span>
+          </p>
+          <p className="flex items-center gap-2.5">
+            <CalendarDays size={20} strokeWidth={1.75} className="shrink-0 text-[#7c88a5]" />
+            <span className="truncate">{formatDateTime(event.eventDateTime)}</span>
+          </p>
         </div>
 
-        <div className="mt-6 flex items-center justify-between gap-4 border-t border-white/[0.08] pt-5">
+        <div className="mt-auto flex items-end justify-between gap-4 border-t border-white/10 pt-6">
           <div>
-            <p className="text-[10px] uppercase tracking-[0.14em] text-[#7f8ca7]">From</p>
-            <p className="mt-1 font-display text-lg font-semibold text-[#f5c26b]">{formatPrice(event.ticketPrice)}</p>
+            <p className="text-[11px] uppercase tracking-[0.14em] text-[#7f8ca7]">From</p>
+            <p className="mt-1 font-['Plus_Jakarta_Sans'] text-xl font-semibold text-[#f5c26b]">{formatPrice(event.ticketPrice)}</p>
           </div>
-          <Link
+          <LinkButton
             to={`/events/${event.id}`}
-            className="group/btn inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5 text-sm font-semibold text-white transition-all duration-200 hover:bg-white/[0.08]"
+            variant="outline"
+            size="md"
+            className="shrink-0"
           >
             View details
-            <ArrowRight size={14} className="transition-transform duration-200 group-hover/btn:translate-x-0.5" />
-          </Link>
+            <ArrowRight size={20} strokeWidth={1.75} className="transition-transform duration-200 group-hover/btn:translate-x-0.5" />
+          </LinkButton>
         </div>
       </div>
     </article>

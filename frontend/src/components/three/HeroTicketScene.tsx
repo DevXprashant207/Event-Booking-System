@@ -10,16 +10,16 @@ function Scene() {
 
   useFrame((state) => {
     const t = state.clock.elapsedTime;
-    // mouse parallax (pointer is -1..1)
-    target.current.y = -0.25 + state.pointer.x * 0.18;
-    target.current.x = 0.1 + -state.pointer.y * 0.12;
+    // mouse parallax (max ~10deg)
+    target.current.y = -0.25 + state.pointer.x * 0.16;
+    target.current.x = 0.1 + -state.pointer.y * 0.1;
 
     if (group.current) {
       group.current.rotation.y = THREE.MathUtils.lerp(group.current.rotation.y, target.current.y, 0.06);
       group.current.rotation.x = THREE.MathUtils.lerp(group.current.rotation.x, target.current.x, 0.06);
       // idle float
-      group.current.position.y = 0.05 + Math.sin(t * 1.05) * 0.07;
-      group.current.position.x = Math.sin(t * 0.45) * 0.03;
+      group.current.position.y = 0.05 + Math.sin(t * 1.05) * 0.06;
+      group.current.position.x = Math.sin(t * 0.45) * 0.02;
     }
     if (sheen.current) {
       const mat = sheen.current.material as THREE.MeshBasicMaterial;
@@ -31,7 +31,7 @@ function Scene() {
   return (
     <group ref={group} position={[0, 0.05, 0]} rotation={[0.1, -0.25, 0.01]}>
       <Float speed={1.1} rotationIntensity={0.05} floatIntensity={0.18}>
-        {/* Ticket body */}
+        {/* Ticket body - matches 70/30 grid proportions */}
         <RoundedBox args={[4.5, 2.2, 0.1]} radius={0.18} smoothness={8}>
           <meshPhysicalMaterial
             color="#141c31"
@@ -64,7 +64,7 @@ function Scene() {
           <meshBasicMaterial color="#c7d2ff" transparent opacity={0.08} />
         </mesh>
 
-        {/* Perforation / tear line */}
+        {/* Perforation / tear line at 70% position */}
         <mesh position={[1.15, 0, 0.056]}>
           <boxGeometry args={[0.012, 1.75, 0.004]} />
           <meshStandardMaterial color="#4a5e8f" transparent opacity={0.7} />
@@ -75,7 +75,7 @@ function Scene() {
             <meshStandardMaterial color="#0b1222" />
           </mesh>
         ))}
-        {/* side notches */}
+        {/* Side notches */}
         <mesh position={[-2.25, 0, 0.02]} rotation={[0, Math.PI / 2, 0]}>
           <cylinderGeometry args={[0.09, 0.09, 0.12, 24]} />
           <meshStandardMaterial color="#070b14" />
@@ -85,7 +85,7 @@ function Scene() {
           <meshStandardMaterial color="#070b14" />
         </mesh>
 
-        {/* Left content */}
+        {/* Left content (main area) - positioned within 70% zone */}
         <Text position={[-1.95, 0.72, 0.065]} fontSize={0.095} color="#8ea2ff" anchorX="left" anchorY="middle" letterSpacing={0.22}>
           EVENTIX LIVE
         </Text>
@@ -96,7 +96,7 @@ function Scene() {
           Grand Arena, Mumbai
         </Text>
 
-        {/* detail row */}
+        {/* Detail row - 3 columns */}
         <Text position={[-1.95, -0.38, 0.065]} fontSize={0.072} color="#7f8fb3" anchorX="left" anchorY="middle" letterSpacing={0.12}>
           DATE
         </Text>
@@ -112,7 +112,7 @@ function Scene() {
         </Text>
 
         <Text position={[0.1, -0.38, 0.065]} fontSize={0.072} color="#7f8fb3" anchorX="left" anchorY="middle" letterSpacing={0.12}>
-          GATE / SEAT
+          SEAT
         </Text>
         <Text position={[0.1, -0.56, 0.065]} fontSize={0.115} color="#e8eeff" anchorX="left" anchorY="middle">
           A-12 / 07
@@ -122,7 +122,7 @@ function Scene() {
           NO.  EVT-2026-00421
         </Text>
 
-        {/* Right stub */}
+        {/* Right stub (30% zone) */}
         <RoundedBox args={[0.72, 0.34, 0.015]} radius={0.08} smoothness={4} position={[1.78, 0.62, 0.058]}>
           <meshStandardMaterial color="#8b5cf6" emissive="#8b5cf6" emissiveIntensity={0.45} transparent opacity={0.35} />
         </RoundedBox>
@@ -148,7 +148,7 @@ function Scene() {
         </Text>
       </Float>
 
-      {/* Background depth orbs (subtle, replace random ring/dot) */}
+      {/* Background depth orbs */}
       <mesh position={[-2.7, 1.1, -0.8]}>
         <sphereGeometry args={[0.55, 32, 32]} />
         <meshBasicMaterial color="#6366f1" transparent opacity={0.12} />
