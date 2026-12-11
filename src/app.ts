@@ -2,10 +2,12 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
+import swaggerUi from 'swagger-ui-express';
 import { errorHandler, notFoundHandler } from './middleware/error.middleware';
 import { authRouter } from './modules/auth/auth.routes';
 import { eventsRouter } from './modules/events/events.routes';
 import { bookingsRouter, eventBookingRouter } from './modules/bookings/bookings.routes';
+import { openApiSpec } from './docs/openapi';
 
 export function createApp() {
   const app = express();
@@ -25,6 +27,11 @@ export function createApp() {
       },
     });
   });
+
+  app.get('/api-docs.json', (_req, res) => {
+    res.status(200).json(openApiSpec);
+  });
+  app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(openApiSpec));
 
   app.use('/api/auth', authRouter);
   app.use('/api/events', eventBookingRouter);
