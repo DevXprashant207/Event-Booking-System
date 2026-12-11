@@ -1,0 +1,37 @@
+import { api } from '@/lib/api';
+import type { User, AuthPayload } from '@/types/api';
+
+export interface RegisterInput {
+  name: string;
+  email: string;
+  password: string;
+}
+
+export interface LoginInput {
+  email: string;
+  password: string;
+}
+
+export async function register(input: RegisterInput): Promise<AuthPayload> {
+  const res = await api.post<{ success: true; data: AuthPayload }>('/api/auth/register', input);
+  return res.data.data;
+}
+
+export async function login(input: LoginInput): Promise<AuthPayload> {
+  const res = await api.post<{ success: true; data: AuthPayload }>('/api/auth/login', input);
+  return res.data.data;
+}
+
+export async function getMe(): Promise<{ user: User }> {
+  const res = await api.get<{ success: true; data: { user: User } }>('/api/auth/me');
+  return res.data.data;
+}
+
+export async function adminCheck(): Promise<{ ok: boolean }> {
+  const res = await api.get<{ success: true; data: { ok: boolean } }>('/api/auth/admin-check');
+  return res.data.data;
+}
+
+export function googleAuthUrl(): string {
+  return `${import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000'}/api/auth/google`;
+}

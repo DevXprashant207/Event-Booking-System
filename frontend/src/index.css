@@ -1,36 +1,24 @@
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Fraunces:opsz,ital,wght@9..144,500;9..144,600;9..144,700&display=swap');
 @import "tailwindcss";
 
-@theme {
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Fraunces", ui-serif, Georgia, serif;
-
-  --color-ink: #070b14;
-  --color-ink-2: #0e1424;
-  --color-ink-3: #151c30;
-  --color-surface: #f5f7fb;
-  --color-muted: #9aa4bf;
-  --color-accent: #6366f1;
-  --color-accent-2: #8b5cf6;
-  --color-gold: #f5c26b;
-}
-
 :root {
   color-scheme: dark;
   --bg: #070b14;
   --bg-elev: #0e1424;
+  --bg-elev-2: #11182a;
   --text: #f5f7fb;
   --text-muted: #9aa4bf;
+  --text-muted-2: #8f9bb6;
+  --text-dim: #7f8ca7;
   --border: rgba(255,255,255,0.1);
-  --border-soft: rgba(255,255,255,0.08);
+  --border-divider: rgba(255,255,255,0.06);
   --primary-grad: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
 }
 
 html, body, #root { min-height: 100%; }
 body {
   margin: 0;
-  font-family: var(--font-sans);
+  font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   background: #070b14;
   color: #f5f7fb;
   -webkit-font-smoothing: antialiased;
