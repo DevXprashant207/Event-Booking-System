@@ -5,6 +5,7 @@ import morgan from 'morgan';
 import { errorHandler, notFoundHandler } from './middleware/error.middleware';
 import { authRouter } from './modules/auth/auth.routes';
 import { eventsRouter } from './modules/events/events.routes';
+import { bookingsRouter, eventBookingRouter } from './modules/bookings/bookings.routes';
 
 export function createApp() {
   const app = express();
@@ -26,7 +27,9 @@ export function createApp() {
   });
 
   app.use('/api/auth', authRouter);
+  app.use('/api/events', eventBookingRouter);
   app.use('/api/events', eventsRouter);
+  app.use('/api/bookings', bookingsRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
