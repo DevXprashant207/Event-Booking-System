@@ -4,16 +4,18 @@ import type { ApiErrorResponse } from '@/types/api';
 
 export const AUTH_EVENT_KEY = 'etbs_auth_event';
 
+// Shared API client. `withCredentials` is required so the browser sends/receives the HttpOnly auth cookie.
 export const api = axios.create({
   baseURL: env.apiBaseUrl,
   timeout: 15000,
-  withCredentials: true, // send/receive HttpOnly auth cookie across tabs
+  withCredentials: true,
   headers: { 'Content-Type': 'application/json' },
 });
 
 api.interceptors.response.use(
   (res) => res,
   (error: AxiosError) => {
+    // Central 401 handling: clear client auth state and redirect to login (except auth bootstrap calls).
     if (error.response?.status === 401) {
       const url = String(error.config?.url || '');
       const isAuthCall =
@@ -21,7 +23,7 @@ api.interceptors.response.use(
         url.includes('/api/auth/register') ||
         url.includes('/api/auth/me') ||
         url.includes('/api/auth/logout');
-      // notify app so auth state can reset across tabs
+      // Notify AuthProvider so it can reset user state in this tab immediately.
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('auth:unauthorized'));
         if (!isAuthCall && window.location.pathname !== '/login') {
@@ -39,6 +41,8 @@ export interface ApiErrorPayload {
   status?: number;
 }
 
+// User-facing messages mapped from stable backend error codes.
+// This prevents leaking raw backend/internal messages directly into the UI.
 const CODE_MESSAGES: Record<string, string> = {
   VALIDATION_ERROR: 'Please check the details you entered and try again.',
   AUTH_INVALID_CREDENTIALS: 'Incorrect email or password.',
@@ -70,6 +74,7 @@ const CODE_MESSAGES: Record<string, string> = {
   INTERNAL_ERROR: 'Something went wrong on our side. Please try again.',
 };
 
+// Fallback messages when backend doesn't provide a mapped code.
 function messageFromStatus(status?: number): string | null {
   if (!status) return null;
   if (status === 400) return 'Please check your input and try again.';
@@ -81,6 +86,7 @@ function messageFromStatus(status?: number): string | null {
   return null;
 }
 
+/** Convert unknown API/network errors into a safe, UI-friendly message payload. */
 export function getApiError(error: unknown): ApiErrorPayload {
   if (error instanceof AxiosError) {
     const status = error.response?.status;

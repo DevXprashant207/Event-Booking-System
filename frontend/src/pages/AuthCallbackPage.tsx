@@ -4,6 +4,10 @@ import { getApiErrorMessage } from '@/lib/api';
 import { getMe } from '@/api/auth.api';
 import { Container } from '@/components/ui/Container';
 
+/**
+ * Handles the browser return from Google OAuth.
+ * Backend sets the HttpOnly auth cookie, then redirects here (or to /login with oauthError).
+ */
 export function AuthCallbackPage() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
@@ -12,14 +16,16 @@ export function AuthCallbackPage() {
   useEffect(() => {
     const oauthError = params.get('oauthError');
     if (oauthError) {
+      // Forward stable OAuth error code to login page for user-friendly messaging.
       navigate(`/login?oauthError=${encodeURIComponent(oauthError)}`, { replace: true });
       return;
     }
-    // Cookie-based flow: backend sets HttpOnly cookie then redirects here.
+
+    // Cookie is already set by backend; verify session and hydrate client auth state.
     (async () => {
       try {
         await getMe();
-        // notify other tabs (storage event) that auth is ready
+        // Notify other tabs that a login just completed.
         try {
           localStorage.setItem('etbs_auth_sync', JSON.stringify({ type: 'login', at: Date.now() }));
         } catch { /* ignore */ }
