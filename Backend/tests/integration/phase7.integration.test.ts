@@ -363,13 +363,15 @@ describe('Phase 7 - Integration & Security', () => {
   });
 
   it('enforces OAuth callback security checks', async () => {
-    // missing code
+    // missing code -> redirect to frontend login with stable error code (no raw leak)
     const missingCode = await request(app).get('/api/auth/google/callback?state=abc');
-    expect(missingCode.status).toBe(400);
+    expect(missingCode.status).toBe(302);
+    expect(new URL(missingCode.headers.location as string).searchParams.get('oauthError')).toBe('OAUTH_INVALID_REQUEST');
 
     // invalid state
     const badState = await request(app).get('/api/auth/google/callback?code=abc&state=invalid');
-    expect(badState.status).toBe(401);
+    expect(badState.status).toBe(302);
+    expect(new URL(badState.headers.location as string).searchParams.get('oauthError')).toBe('OAUTH_INVALID_STATE');
 
     // start gives state and redirect points to configured callback
     const start = await request(app).get('/api/auth/google');

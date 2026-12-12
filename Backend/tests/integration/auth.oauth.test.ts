@@ -75,11 +75,14 @@ describe('Google OAuth', () => {
     const res = await request(app).get(
       `/api/auth/google/callback?code=abc123&state=${encodeURIComponent(state!)}`,
     );
-    expect(res.status).toBe(200);
-    expect(res.body.success).toBe(true);
-    expect(res.body.data.token).toEqual(expect.any(String));
-    expect(res.body.data.user.email).toBe('oauth@example.com');
-    expect(res.body.data.user.role).toBe('USER');
+    expect(res.status).toBe(302);
+    const cb = new URL(res.headers.location as string);
+    expect(cb.origin + cb.pathname).toBe('http://localhost:5173/auth/callback');
+    expect(cb.searchParams.get('token')).toBeNull();
+    // HttpOnly auth cookie should be set
+    const setCookie = res.headers['set-cookie'];
+    const cookieStr = Array.isArray(setCookie) ? setCookie.join(';') : String(setCookie ?? '');
+    expect(cookieStr).toContain('etbs_token=');
 
     const dbUser = await prisma.user.findUnique({ where: { email: 'oauth@example.com' } });
     expect(dbUser?.googleId).toBe('google-sub-123');
@@ -124,7 +127,13 @@ describe('Google OAuth', () => {
     const res = await request(app).get(
       `/api/auth/google/callback?code=abc123&state=${encodeURIComponent(state!)}`,
     );
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(302);
+    const cb = new URL(res.headers.location as string);
+    expect(cb.pathname).toBe('/auth/callback');
+    expect(cb.searchParams.get('token')).toBeNull();
+    const setCookie = res.headers['set-cookie'];
+    const cookieStr = Array.isArray(setCookie) ? setCookie.join(';') : String(setCookie ?? '');
+    expect(cookieStr).toContain('etbs_token=');
     const dbUser = await prisma.user.findUnique({ where: { email: 'linkme@example.com' } });
     expect(dbUser?.googleId).toBe('google-sub-link');
     expect(dbUser?.role).toBe('USER');
@@ -132,8 +141,10 @@ describe('Google OAuth', () => {
 
   it('rejects callback with invalid state', async () => {
     const res = await request(app).get('/api/auth/google/callback?code=abc123&state=bad-state');
-    expect(res.status).toBe(401);
-    expect(res.body.success).toBe(false);
+    expect(res.status).toBe(302);
+    const cb = new URL(res.headers.location as string);
+    expect(cb.pathname).toBe('/login');
+    expect(cb.searchParams.get('oauthError')).toBe('OAUTH_INVALID_STATE');
   });
 
   it('rejects callback when Google token exchange fails', async () => {
@@ -151,7 +162,10 @@ describe('Google OAuth', () => {
     const res = await request(app).get(
       `/api/auth/google/callback?code=bad&state=${encodeURIComponent(state!)}`,
     );
-    expect(res.status).toBe(401);
+    expect(res.status).toBe(302);
+    const cb = new URL(res.headers.location as string);
+    expect(cb.pathname).toBe('/login');
+    expect(cb.searchParams.get('oauthError')).toBe('OAUTH_AUTH_FAILED');
   });
 
   it('rejects callback when Google email is not verified', async () => {
@@ -183,7 +197,10 @@ describe('Google OAuth', () => {
     const res = await request(app).get(
       `/api/auth/google/callback?code=abc123&state=${encodeURIComponent(state!)}`,
     );
-    expect(res.status).toBe(401);
+    expect(res.status).toBe(302);
+    const cb = new URL(res.headers.location as string);
+    expect(cb.pathname).toBe('/login');
+    expect(cb.searchParams.get('oauthError')).toBe('OAUTH_EMAIL_NOT_VERIFIED');
     const dbUser = await prisma.user.findUnique({ where: { email: 'noverify@example.com' } });
     expect(dbUser).toBeNull();
   });
