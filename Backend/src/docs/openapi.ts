@@ -1,3 +1,4 @@
+/** OpenAPI 3 spec served by Swagger UI (/api-docs) and as JSON (/api-docs.json). */
 export const openApiSpec = {
   openapi: '3.0.3',
   info: {

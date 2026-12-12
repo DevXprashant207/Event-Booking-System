@@ -1,3 +1,4 @@
+/** Hero image/visual composition used in the landing hero. */
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { Badge } from '@/components/ui/Badge';

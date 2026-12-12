@@ -1,3 +1,4 @@
+/** Consistent icon container styling for feature/stat cards. */
 import type { HTMLAttributes, ElementType } from 'react';
 
 type Props = HTMLAttributes<HTMLSpanElement> & {

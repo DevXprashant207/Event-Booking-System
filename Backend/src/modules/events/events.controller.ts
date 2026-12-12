@@ -1,3 +1,4 @@
+/** Event HTTP handlers; map requests to event service calls and API responses. */
 import type { Request, Response } from 'express';
 import { asyncHandler } from '../../utils/asyncHandler';
 import * as eventsService from './events.service';

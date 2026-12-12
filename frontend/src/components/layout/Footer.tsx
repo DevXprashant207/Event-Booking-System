@@ -1,3 +1,4 @@
+/** Site footer with brand, navigation, and social links. */
 import { Link } from 'react-router-dom';
 import { Ticket, Globe, Mail, ArrowUpRight } from 'lucide-react';
 import { Container } from '@/components/ui/Container';

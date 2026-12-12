@@ -1,3 +1,4 @@
+/** Shared TanStack Query client configuration (retries/stale time) for API data fetching. */
 import { QueryClient } from '@tanstack/react-query';
 
 export const queryClient = new QueryClient({

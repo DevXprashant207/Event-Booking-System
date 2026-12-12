@@ -1,3 +1,8 @@
+/**
+ * Google OAuth service.
+ * Handles state token creation/verification, Google token exchange, profile fetch,
+ * and safe user upsert/linking rules for local vs Google accounts.
+ */
 import crypto from 'crypto';
 import { AuthProvider, Prisma, Role } from '@prisma/client';
 import { prisma } from '../../config/prisma';
@@ -15,6 +20,7 @@ type OAuthState = { value: string; createdAt: number };
 const oauthStates = new Map<string, OAuthState>();
 const STATE_TTL_MS = 10 * 60 * 1000;
 
+/** Drop expired in-memory OAuth state entries (simple CSRF-state TTL cleanup). */
 function cleanupStates() {
   const now = Date.now();
   for (const [key, val] of oauthStates.entries()) {
@@ -22,6 +28,7 @@ function cleanupStates() {
   }
 }
 
+/** Create and store a one-time OAuth state value for the Google redirect flow. */
 export function createGoogleOAuthState(): string {
   cleanupStates();
   const value = crypto.randomBytes(24).toString('hex');
@@ -29,6 +36,7 @@ export function createGoogleOAuthState(): string {
   return value;
 }
 
+/** Validate and consume OAuth state once to prevent replay/CSRF. */
 export function consumeGoogleOAuthState(state: string | undefined): boolean {
   cleanupStates();
   if (!state) return false;
@@ -38,6 +46,7 @@ export function consumeGoogleOAuthState(state: string | undefined): boolean {
   return Date.now() - found.createdAt <= STATE_TTL_MS;
 }
 
+/** Build the Google consent URL. Requires OAuth env config to be present. */
 export function buildGoogleAuthUrl(state: string): string {
   const env = getEnv();
   if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CALLBACK_URL) {
@@ -67,6 +76,7 @@ interface GoogleUserInfo {
   name?: string | undefined;
 }
 
+/** Exchange provider callback code for a Google access token. */
 async function exchangeCodeForAccessToken(code: string): Promise<string> {
   const env = getEnv();
   if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.GOOGLE_CALLBACK_URL) {
@@ -94,6 +104,7 @@ async function exchangeCodeForAccessToken(code: string): Promise<string> {
   return data.access_token;
 }
 
+/** Fetch verified identity/profile fields from Google's userinfo endpoint. */
 async function fetchGoogleUserInfo(accessToken: string): Promise<GoogleUserInfo> {
   const res = await fetch('https://openidconnect.googleapis.com/v1/userinfo', {
     headers: { Authorization: `Bearer ${accessToken}` },
@@ -110,6 +121,7 @@ async function fetchGoogleUserInfo(accessToken: string): Promise<GoogleUserInfo>
   };
 }
 
+/** Maps a user record to the safe public shape returned to clients. */
 function toPublicUser(user: {
   id: string;
   name: string;
@@ -126,6 +138,7 @@ function toPublicUser(user: {
   };
 }
 
+/** Complete OAuth callback: validate state/code, resolve/link user, issue app JWT. */
 export async function handleGoogleCallback(code: string | undefined, state: string | undefined) {
   if (!code) {
     throw new AppError(400, 'OAUTH_INVALID_REQUEST', 'Missing OAuth code');

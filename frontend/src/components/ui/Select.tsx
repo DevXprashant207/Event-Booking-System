@@ -1,3 +1,4 @@
+/** Styled select primitive for filters/forms. */
 import type { SelectHTMLAttributes } from 'react';
 
 type Props = SelectHTMLAttributes<HTMLSelectElement> & {

@@ -1,3 +1,4 @@
+/** Reusable section heading (eyebrow/title/description) pattern. */
 type Props = {
   eyebrow?: string;
   title: string;

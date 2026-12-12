@@ -1,3 +1,4 @@
+/** Events listing page with URL-synced filters and animated grid states. */
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Calendar, Search } from 'lucide-react';

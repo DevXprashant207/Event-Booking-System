@@ -1,3 +1,4 @@
+/** Small status/category badge UI primitive. */
 import type { HTMLAttributes } from 'react';
 
 type Props = HTMLAttributes<HTMLSpanElement> & {

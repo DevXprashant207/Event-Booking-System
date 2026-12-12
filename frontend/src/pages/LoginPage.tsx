@@ -1,3 +1,4 @@
+/** Email/password login page with OAuth error mapping and Google sign-in entry point. */
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';

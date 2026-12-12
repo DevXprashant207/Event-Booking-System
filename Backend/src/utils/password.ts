@@ -1,3 +1,4 @@
+/** Password hashing/verification helpers using bcrypt. */
 import bcrypt from 'bcrypt';
 import { loadEnv, type Env } from '../config/env';
 

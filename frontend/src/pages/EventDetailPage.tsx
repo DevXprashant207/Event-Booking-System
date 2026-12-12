@@ -13,6 +13,7 @@ import { LinkButton } from '@/components/ui/LinkButton';
 import { useAuth } from '@/hooks/useAuth';
 import { getApiErrorMessage } from '@/lib/api';
 
+/** Event detail page: shows event info and handles authenticated ticket booking. */
 export function EventDetailPage() {
   const { id } = useParams();
   const queryClient = useQueryClient();
@@ -20,6 +21,7 @@ export function EventDetailPage() {
   const [isBookingOpen, setIsBookingOpen] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [actionError, setActionError] = useState('');
+  // `now` is captured once per mount to keep past-event check stable during the session.
   const [actionSuccess, setActionSuccess] = useState('');
   const [now] = useState(() => Date.now());
 
@@ -34,6 +36,7 @@ export function EventDetailPage() {
     return Number.isFinite(t) ? t <= now : false;
   }, [event, now]);
 
+  // Booking mutation refreshes event/bookings caches so seat counts and history stay in sync.
   const bookMutation = useMutation({
     mutationFn: () => bookTickets(id!, { tickets: quantity }),
     onSuccess: () => {

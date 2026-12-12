@@ -1,3 +1,4 @@
+/** Event API client wrappers (public list/detail and admin CRUD actions). */
 import { api } from '@/lib/api';
 import type { EventItem } from '@/types/api';
 

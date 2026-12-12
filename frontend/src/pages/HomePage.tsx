@@ -1,3 +1,4 @@
+/** Landing page composition (hero, featured events, trust/how-it-works, CTA). */
 import { HeroSection } from '@/components/home/HeroSection';
 import { SearchBar } from '@/components/home/SearchBar';
 import { StatsStrip } from '@/components/home/StatsStrip';

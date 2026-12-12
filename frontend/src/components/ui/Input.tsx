@@ -1,3 +1,4 @@
+/** Styled text input primitive for forms and filters. */
 import type { InputHTMLAttributes } from 'react';
 
 type Props = InputHTMLAttributes<HTMLInputElement> & {

@@ -1,3 +1,4 @@
+/** Health-check API helper (used for connectivity diagnostics). */
 import { api } from '@/lib/api';
 
 export interface HealthData {

@@ -1,3 +1,4 @@
+/** Generic placeholder page used for unfinished/demo routes. */
 import { Container } from '@/components/ui/Container';
 
 interface Props { title: string; description: string; }

@@ -1,3 +1,4 @@
+/** Featured upcoming events section backed by live events API data. */
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Calendar } from 'lucide-react';
 import { listUpcomingEvents } from '@/api/events.api';

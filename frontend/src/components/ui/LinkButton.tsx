@@ -1,3 +1,4 @@
+/** Link styled like the Button primitive for navigation CTAs. */
 import { Link as RouterLink, type To } from 'react-router-dom';
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes } from 'react';
 

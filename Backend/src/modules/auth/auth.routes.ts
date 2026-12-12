@@ -1,3 +1,4 @@
+/** Auth routes: register/login/logout, session introspection, and Google OAuth endpoints. */
 import { Router } from 'express';
 import { validate } from '../../middleware/validate.middleware';
 import { requireAuth } from '../../middleware/auth.middleware';

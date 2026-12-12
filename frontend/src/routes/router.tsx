@@ -1,3 +1,4 @@
+/** Client-side route map. Public pages + auth/admin protected routes share RootLayout. */
 import { createBrowserRouter } from 'react-router-dom';
 import { RootLayout } from '@/layouts/RootLayout';
 import { HomePage } from '@/pages/HomePage';

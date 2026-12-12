@@ -1,3 +1,4 @@
+/** Authenticated user's bookings dashboard (list + cancel action). */
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Ticket, ArrowRight, ShieldCheck } from 'lucide-react';
