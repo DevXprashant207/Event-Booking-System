@@ -1,3 +1,4 @@
+/** Media-query hook used to disable/reduce animations for accessibility preferences. */
 import { useSyncExternalStore } from 'react';
 
 function getMql(): MediaQueryList | null {

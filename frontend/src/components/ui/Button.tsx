@@ -1,3 +1,4 @@
+/** Reusable button primitive with shared styling variants/sizes. */
 import type { ButtonHTMLAttributes } from 'react';
 
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & {

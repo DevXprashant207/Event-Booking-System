@@ -1,3 +1,4 @@
+/** Static 'how it works' steps section on the landing page. */
 import { Search, Ticket, CalendarCheck } from 'lucide-react';
 import { Section } from '@/components/ui/Section';
 import { SectionHeading } from '@/components/ui/SectionHeading';

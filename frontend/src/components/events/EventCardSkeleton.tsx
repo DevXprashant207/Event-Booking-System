@@ -1,3 +1,4 @@
+/** Loading skeleton placeholder matching the event card layout. */
 export function EventCardSkeleton() {
   return (
     <div className="flex h-full flex-col overflow-hidden rounded-[20px] border border-white/10 bg-[#11182a]">

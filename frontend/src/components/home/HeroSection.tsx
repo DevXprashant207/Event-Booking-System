@@ -4,6 +4,7 @@ import { Container } from '@/components/ui/Container';
 import { LinkButton } from '@/components/ui/LinkButton';
 import { IconWrapper } from '@/components/ui/IconWrapper';
 
+/** Landing hero: primary marketing copy, CTA actions, and 3D ticket visual. */
 export function HeroSection() {
   return (
     <section className="grain relative isolate overflow-hidden bg-[#070b14]">

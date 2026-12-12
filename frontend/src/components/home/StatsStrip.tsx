@@ -1,3 +1,4 @@
+/** Landing page stats/social-proof strip. */
 import { useEffect, useState } from 'react';
 import { Container } from '@/components/ui/Container';
 import { listUpcomingEvents } from '@/api/events.api';

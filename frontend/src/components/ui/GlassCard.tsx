@@ -1,3 +1,4 @@
+/** Glass-styled surface wrapper used across premium dark UI sections. */
 import type { PropsWithChildren } from 'react';
 
 type Props = PropsWithChildren<{

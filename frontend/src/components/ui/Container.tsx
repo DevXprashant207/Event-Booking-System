@@ -1,3 +1,4 @@
+/** Layout container that enforces the shared max width and horizontal padding. */
 import type { PropsWithChildren } from 'react';
 
 type Props = PropsWithChildren<{ className?: string; as?: 'div' | 'section' | 'nav' | 'header' | 'footer' | 'main' }>;

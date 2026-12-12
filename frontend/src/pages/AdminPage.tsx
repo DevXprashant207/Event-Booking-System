@@ -1,3 +1,4 @@
+/** Admin event management page (create/update/delete events and add seats). */
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Calendar, Ticket, Plus, Trash2, Edit3, X, Users, IndianRupee } from 'lucide-react';

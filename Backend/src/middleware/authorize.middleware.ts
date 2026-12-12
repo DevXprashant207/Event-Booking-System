@@ -1,15 +1,17 @@
 import type { NextFunction, Request, Response } from 'express';
-import type { Role } from '@prisma/client';
 import { AppError } from '../errors/AppError';
 
-export function requireRole(...roles: Role[]) {
+/** Role-based access guard. Requires `requireAuth` to have populated `req.user`. */
+export function requireRole(...allowedRoles: Array<'USER' | 'ADMIN'>) {
   return (req: Request, _res: Response, next: NextFunction) => {
-    if (!req.user) {
+    const role = req.user?.role;
+    if (!role) {
       return next(new AppError(401, 'UNAUTHORIZED', 'Authentication required'));
     }
-    if (!roles.includes(req.user.role)) {
-      return next(new AppError(403, 'FORBIDDEN', 'Insufficient permissions'));
+    if (!allowedRoles.includes(role)) {
+      // Authenticated but not permitted for this resource/action.
+      return next(new AppError(403, 'FORBIDDEN', 'You do not have permission to perform this action'));
     }
-    next();
+    return next();
   };
 }

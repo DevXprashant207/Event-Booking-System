@@ -1,3 +1,7 @@
+/**
+ * Auth business logic (registration, login, current-user lookup).
+ * Controllers stay thin; this module owns credential checks and token issuance.
+ */
 import { Prisma, Role, AuthProvider } from '@prisma/client';
 import { prisma } from '../../config/prisma';
 import { AppError } from '../../errors/AppError';
@@ -5,6 +9,7 @@ import { hashPassword, verifyPassword } from '../../utils/password';
 import { signAccessToken } from '../../utils/jwt';
 import type { LoginInput, RegisterInput } from './auth.validation';
 
+/** Maps a Prisma user record to the safe public shape returned by the API. */
 function toPublicUser(user: {
   id: string;
   name: string;
@@ -21,6 +26,7 @@ function toPublicUser(user: {
   };
 }
 
+/** Registers a local USER account, hashes the password, and returns a JWT + public user. */
 export async function registerUser(input: RegisterInput) {
   const email = input.email.toLowerCase();
   const passwordHash = await hashPassword(input.password);
@@ -46,11 +52,12 @@ export async function registerUser(input: RegisterInput) {
   }
 }
 
+/** Validates email/password credentials and returns a JWT + public user. */
 export async function loginUser(input: LoginInput) {
   const email = input.email.toLowerCase();
   const user = await prisma.user.findUnique({ where: { email } });
 
-  // Do not reveal whether email exists
+  // Use a single auth error to avoid leaking which part of the credentials was wrong.
   if (!user || !user.passwordHash) {
     throw new AppError(401, 'INVALID_CREDENTIALS', 'Invalid email or password');
   }
@@ -64,6 +71,7 @@ export async function loginUser(input: LoginInput) {
   return { token, user: toPublicUser(user) };
 }
 
+/** Loads the authenticated user for /me; rejects stale tokens for deleted users. */
 export async function getCurrentUser(userId: string) {
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) {

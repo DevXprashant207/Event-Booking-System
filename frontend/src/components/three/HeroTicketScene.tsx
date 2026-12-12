@@ -3,6 +3,7 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import { ContactShadows, Environment, Float, RoundedBox, Text } from '@react-three/drei';
 import * as THREE from 'three';
 
+/** Animated 3D ticket model; pointer parallax + subtle idle motion (desktop hero visual). */
 function Scene() {
   const group = useRef<THREE.Group>(null);
   const target = useRef({ x: 0.1, y: -0.25 });

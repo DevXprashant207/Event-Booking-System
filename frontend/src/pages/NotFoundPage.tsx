@@ -1,3 +1,4 @@
+/** Simple 404 page for unknown client routes. */
 import { Link } from 'react-router-dom';
 import { Container } from '@/components/ui/Container';
 

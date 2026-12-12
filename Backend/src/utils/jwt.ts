@@ -1,3 +1,4 @@
+/** JWT helpers for signing and verifying access tokens. */
 import jwt, { type Secret, type SignOptions } from 'jsonwebtoken';
 import { loadEnv, type Env } from '../config/env';
 

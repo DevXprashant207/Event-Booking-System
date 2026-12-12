@@ -1,3 +1,4 @@
+/** Zod schemas for auth request payloads (register/login). */
 import { z } from 'zod';
 
 export const registerSchema = z.object({

@@ -1,3 +1,4 @@
+/** Booking HTTP handlers; delegate business rules to the booking service. */
 import type { Request, Response } from 'express';
 import { asyncHandler } from '../../utils/asyncHandler';
 import * as bookingsService from './bookings.service';

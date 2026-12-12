@@ -1,3 +1,4 @@
+/** Root app component; delegates routing to the shared router. */
 import { RouterProvider } from 'react-router-dom';
 import { router } from '@/routes/router';
 

@@ -1,3 +1,4 @@
+/** Booking API client wrappers for booking creation, listing, and cancellation. */
 import { api } from '@/lib/api';
 import type { Booking } from '@/types/api';
 

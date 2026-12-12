@@ -1,3 +1,4 @@
+/** Section spacing wrapper to keep vertical rhythm consistent across pages. */
 import type { PropsWithChildren } from 'react';
 import { Container } from './Container';
 

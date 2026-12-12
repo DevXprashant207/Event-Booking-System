@@ -1,8 +1,14 @@
+/**
+ * Event business logic.
+ * Handles listing/detail reads and admin mutations with business-rule enforcement
+ * (no past-event edits, seat counts cannot undercut bookings, soft-delete rules).
+ */
 import { Prisma } from '@prisma/client';
 import { prisma } from '../../config/prisma';
 import { AppError } from '../../errors/AppError';
 import type { CreateEventInput, SearchEventsQuery, UpdateEventInput } from './events.validation';
 
+/** Converts Prisma Decimal/date-shaped event into API-friendly JSON (price as number). */
 function serializeEvent(event: {
   id: string;
   eventCode: string;
@@ -23,6 +29,7 @@ function serializeEvent(event: {
   };
 }
 
+/** Create a new event (admin). Initializes total/available seats to the same value. */
 export async function createEvent(input: CreateEventInput) {
   try {
     const event = await prisma.event.create({
@@ -46,6 +53,7 @@ export async function createEvent(input: CreateEventInput) {
   }
 }
 
+/** Public listing: only upcoming, non-deleted events. */
 export async function listUpcomingEvents() {
   const events = await prisma.event.findMany({
     where: { isDeleted: false, eventDateTime: { gt: new Date() } },
@@ -54,6 +62,7 @@ export async function listUpcomingEvents() {
   return events.map(serializeEvent);
 }
 
+/** Public search with optional filters; always excludes deleted/past events. */
 export async function searchEvents(query: SearchEventsQuery) {
   const where: Prisma.EventWhereInput = {
     isDeleted: false,
@@ -85,6 +94,7 @@ export async function searchEvents(query: SearchEventsQuery) {
   return events.map(serializeEvent);
 }
 
+/** Fetch a single event by id; hides soft-deleted records as not found. */
 export async function getEventById(id: string) {
   const event = await prisma.event.findUnique({ where: { id } });
   if (!event || event.isDeleted) {
@@ -93,6 +103,7 @@ export async function getEventById(id: string) {
   return serializeEvent(event);
 }
 
+/** Update an event (admin). Preserves booking integrity when seat counts change. */
 export async function updateEvent(id: string, input: UpdateEventInput) {
   const existing = await prisma.event.findUnique({ where: { id } });
   if (!existing || existing.isDeleted) {
@@ -107,6 +118,7 @@ export async function updateEvent(id: string, input: UpdateEventInput) {
   if (input.eventDateTime !== undefined) data.eventDateTime = new Date(input.eventDateTime);
   if (input.ticketPrice !== undefined) data.ticketPrice = new Prisma.Decimal(input.ticketPrice);
 
+  // When adjusting seats, derive new total from already-sold tickets to avoid invalid states.
   if (input.availableSeats !== undefined) {
     const sold = existing.totalSeats - existing.availableSeats;
     const nextTotal = input.availableSeats + sold;
@@ -131,6 +143,7 @@ export async function updateEvent(id: string, input: UpdateEventInput) {
   }
 }
 
+/** Soft-delete an event so existing booking history remains intact. */
 export async function deleteEvent(id: string) {
   const existing = await prisma.event.findUnique({ where: { id } });
   if (!existing || existing.isDeleted) {

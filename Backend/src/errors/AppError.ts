@@ -1,3 +1,7 @@
+/**
+ * Application error with HTTP status + stable machine code for API clients.
+ * `details` carries optional structured context (e.g. validation field errors).
+ */
 export class AppError extends Error {
   public readonly statusCode: number;
   public readonly code: string;
@@ -8,6 +12,7 @@ export class AppError extends Error {
     this.statusCode = statusCode;
     this.code = code;
     this.details = details;
+    // Preserve instanceof behavior when targeting ES5/ transpiled runtimes.
     Object.setPrototypeOf(this, new.target.prototype);
   }
 }

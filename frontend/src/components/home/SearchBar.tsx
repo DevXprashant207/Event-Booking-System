@@ -1,3 +1,4 @@
+/** Hero search form that pushes filters into the events page query string. */
 import { Calendar, MapPin, Search, SlidersHorizontal } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useState } from 'react';

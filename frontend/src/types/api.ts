@@ -1,3 +1,4 @@
+/** Shared frontend API/domain types mirroring backend response shapes used by the UI. */
 export type Role = 'USER' | 'ADMIN';
 
 export interface ApiError {

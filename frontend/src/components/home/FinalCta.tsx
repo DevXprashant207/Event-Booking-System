@@ -1,3 +1,4 @@
+/** Closing CTA section encouraging users to browse events. */
 import { ArrowRight } from 'lucide-react';
 import { IMAGES } from '@/assets/images';
 import { Container } from '@/components/ui/Container';

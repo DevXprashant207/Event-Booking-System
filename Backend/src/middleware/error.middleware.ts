@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from 'express';
 import { ZodError } from 'zod';
 import { AppError } from '../errors/AppError';
 
+/** Standard JSON 404 response for unknown routes. */
 export function notFoundHandler(_req: Request, res: Response): void {
   res.status(404).json({
     success: false,
@@ -12,12 +13,17 @@ export function notFoundHandler(_req: Request, res: Response): void {
   });
 }
 
+/**
+ * Central API error mapper.
+ * Converts known error types into consistent `{ success:false, error:{...} }` responses.
+ */
 export function errorHandler(
   err: unknown,
   _req: Request,
   res: Response,
   _next: NextFunction,
 ): void {
+  // AppError is our expected/controlled error path (validation/auth/business rules).
   if (err instanceof AppError) {
     res.status(err.statusCode).json({
       success: false,
@@ -30,6 +36,7 @@ export function errorHandler(
     return;
   }
 
+  // Fallback for Zod errors that escape route-level validation wrappers.
   if (err instanceof ZodError) {
     res.status(422).json({
       success: false,
@@ -42,7 +49,7 @@ export function errorHandler(
     return;
   }
 
-  // Malformed JSON body from express.json()
+  // Malformed JSON body from express.json() (client sent invalid JSON syntax).
   if (
     typeof err === 'object' &&
     err !== null &&
@@ -59,6 +66,7 @@ export function errorHandler(
     return;
   }
 
+  // Avoid leaking internal error details in production responses.
   const isProd = process.env.NODE_ENV === 'production';
   res.status(500).json({
     success: false,

@@ -1,3 +1,4 @@
+/** Zod schemas for booking route params and request bodies. */
 import { z } from 'zod';
 
 export const eventIdParamSchema = z.object({

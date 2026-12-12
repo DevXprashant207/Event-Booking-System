@@ -1,3 +1,4 @@
+/** Landing page category shortcuts linking into filtered event listings. */
 import { Link } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
 import { IMAGES } from '@/assets/images';

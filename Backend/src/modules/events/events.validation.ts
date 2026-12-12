@@ -1,3 +1,4 @@
+/** Zod schemas for event create/update/search params and payloads. */
 import { z } from 'zod';
 
 const isoDateString = z.string().datetime({ offset: true }).or(z.string().datetime());

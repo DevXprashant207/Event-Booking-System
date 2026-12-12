@@ -1,3 +1,4 @@
+/** Event listing card with image, metadata, and availability/CTA state. */
 import { ArrowRight, CalendarDays, MapPin } from 'lucide-react';
 import type { EventItem } from '@/types/api';
 import { formatDateTime, formatPrice } from '@/utils/format';

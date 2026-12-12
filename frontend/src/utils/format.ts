@@ -1,3 +1,4 @@
+/** Small UI formatting helpers (dates, prices, percentages). */
 export function formatDateTime(iso: string) {
   const d = new Date(iso);
   return new Intl.DateTimeFormat('en-IN', {

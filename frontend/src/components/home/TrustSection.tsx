@@ -1,3 +1,4 @@
+/** Trust/value proposition cards on the landing page. */
 import { ShieldCheck, Zap, TicketCheck, Sparkles } from 'lucide-react';
 import { Section } from '@/components/ui/Section';
 import { SectionHeading } from '@/components/ui/SectionHeading';
