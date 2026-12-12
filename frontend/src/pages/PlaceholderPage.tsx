@@ -1,14 +1,18 @@
+import { Container } from '@/components/ui/Container';
+
 interface Props { title: string; description: string; }
 
 export function PlaceholderPage({ title, description }: Props) {
   return (
-    <div className="mx-auto max-w-5xl px-4 py-16 sm:px-6 lg:px-8">
-      <p className="text-sm font-semibold text-accent">Coming in next phases</p>
-      <h1 className="mt-2 font-display text-3xl font-bold text-slate-900">{title}</h1>
-      <p className="mt-3 max-w-2xl text-slate-600">{description}</p>
-      <div className="mt-8 rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-sm text-slate-500">
-        UI and backend integration for this page will be implemented in the assigned phase.
-      </div>
+    <div className="bg-[#070b14] pt-[72px]">
+      <Container className="py-16 md:py-24">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#8b93ff]">Coming in next phases</p>
+        <h1 className="mt-4 font-display text-[clamp(2rem,4vw,3rem)] font-bold leading-[1.1] tracking-[-0.02em] text-white">{title}</h1>
+        <p className="mt-4 max-w-2xl text-base leading-7 text-[#9aa4bf]">{description}</p>
+        <div className="mt-12 rounded-[20px] border border-white/10 bg-[#0e1424] p-8 text-sm leading-7 text-[#9aa4bf]">
+          UI and backend integration for this page will be implemented in the assigned phase.
+        </div>
+      </Container>
     </div>
   );
 }

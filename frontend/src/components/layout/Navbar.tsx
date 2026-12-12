@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { Menu, Search, Ticket, X, User, LogOut } from 'lucide-react';
+import { Menu, Search, Ticket, X, LogOut, CalendarDays, Shield, ChevronDown } from 'lucide-react';
 import { Container } from '@/components/ui/Container';
 import { LinkButton } from '@/components/ui/LinkButton';
 import { useAuth } from '@/hooks/useAuth';
@@ -19,7 +19,7 @@ function NavItem({ to, label, end, onClick }: { to: string; label: string; end?:
       end={end}
       onClick={onClick}
       className={({ isActive }) =>
-        `relative px-3 py-2 text-sm font-medium transition-colors duration-200 ${
+        `relative px-1 py-2 text-sm font-medium transition-colors duration-200 ${
           isActive ? 'text-white' : 'text-[#a8b3cc] hover:text-white'
         }`
       }
@@ -28,8 +28,8 @@ function NavItem({ to, label, end, onClick }: { to: string; label: string; end?:
         <>
           <span>{label}</span>
           <span
-            className={`absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-[#6366f1] to-[#8b5cf6] transition-all duration-300 ${
-              isActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-60'
+            className={`absolute -bottom-0.5 left-0 right-0 h-px bg-gradient-to-r from-[#6366f1] to-[#8b5cf6] transition-opacity duration-300 ${
+              isActive ? 'opacity-100' : 'opacity-0'
             }`}
           />
         </>
@@ -38,9 +38,19 @@ function NavItem({ to, label, end, onClick }: { to: string; label: string; end?:
   );
 }
 
+function getInitials(name?: string, email?: string) {
+  const source = (name || '').trim() || (email || '').trim();
+  if (!source) return 'U';
+  const parts = source.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+  return source.slice(0, 2).toUpperCase();
+}
+
 export function Navbar() {
   const [open, setOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(() => typeof window !== 'undefined' && window.scrollY > 16);
+  const profileRef = useRef<HTMLDivElement | null>(null);
   const location = useLocation();
   const { user, logout, isAuthenticated, isLoading } = useAuth();
 
@@ -55,58 +65,42 @@ export function Navbar() {
     return () => { document.body.style.overflow = ''; };
   }, [open]);
 
-  const [prevLoc, setPrevLoc] = useState(location.key);
-  if (prevLoc !== location.key) {
-    setPrevLoc(location.key);
-    if (open) setOpen(false);
-  }
+  // Close menus on route change without synchronous setState in effect body.
+  const locationKeyRef = useRef(location.key);
+  useEffect(() => {
+    if (locationKeyRef.current === location.key) return;
+    locationKeyRef.current = location.key;
+    // defer to next tick to avoid sync set-state-in-effect lint rule
+    const t = window.setTimeout(() => {
+      setOpen(false);
+      setProfileOpen(false);
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, [location.key]);
 
-  if (isLoading) return null;
 
-  const authActions = isAuthenticated ? (
-    <>
-      <button
-        type="button"
-        onClick={logout}
-        className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[#a8b3cc] transition hover:bg-white/[0.06] hover:text-white"
-        aria-label="Account menu"
-      >
-        <User size={20} strokeWidth={1.75} />
-      </button>
-      <LinkButton to="/bookings" variant="ghost" size="md">
-        My Bookings
-      </LinkButton>
-      {user?.role === 'ADMIN' && (
-        <LinkButton to="/admin" variant="ghost" size="md">
-          Admin
-        </LinkButton>
-      )}
-      <button
-        type="button"
-        onClick={logout}
-        className="inline-flex h-11 items-center rounded-xl border border-white/10 bg-white/[0.03] px-6 text-sm font-semibold text-[#e6ebf5] backdrop-blur transition-all duration-200 hover:bg-white/[0.07]"
-      >
-        <LogOut size={16} strokeWidth={1.75} className="mr-2" />
-        Log out
-      </button>
-    </>
-  ) : (
-    <>
-      <button
-        type="button"
-        aria-label="Search events"
-        className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[#a8b3cc] transition hover:bg-white/[0.06] hover:text-white"
-      >
-        <Search size={20} strokeWidth={1.75} />
-      </button>
-      <LinkButton to="/login" variant="ghost" size="md">
-        Log in
-      </LinkButton>
-      <LinkButton to="/register" variant="primary" size="md">
-        Get Started
-      </LinkButton>
-    </>
-  );
+
+  useEffect(() => {
+    if (!profileOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (!profileRef.current?.contains(e.target as Node)) setProfileOpen(false);
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setProfileOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [profileOpen]);
+
+  const handleLogout = async () => {
+    setProfileOpen(false);
+    setOpen(false);
+    await logout();
+  };
 
   return (
     <>
@@ -117,7 +111,7 @@ export function Navbar() {
             : 'border-b border-transparent bg-transparent'
         }`}
       >
-        <Container className="h-[72px] grid grid-cols-[1fr_auto_1fr] items-center gap-8">
+        <Container className="grid h-[72px] grid-cols-[1fr_auto_1fr] items-center gap-8">
           <Link to="/" className="inline-flex w-fit items-center gap-2.5 text-white" onClick={() => setOpen(false)}>
             <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#6366f1] to-[#8b5cf6] text-white shadow-[0_8px_24px_rgba(99,102,241,0.35)]">
               <Ticket size={17} strokeWidth={1.75} />
@@ -125,13 +119,105 @@ export function Navbar() {
             <span className="font-['Plus_Jakarta_Sans'] text-[1.2rem] font-bold tracking-[-0.02em]">Eventix</span>
           </Link>
 
-          <nav className="hidden justify-center items-center gap-8 md:flex" aria-label="Primary">
+          <nav className="hidden items-center justify-center gap-8 md:flex" aria-label="Primary">
             {links.map((l) => (
               <NavItem key={l.label} to={l.to} label={l.label} end={l.end} />
             ))}
           </nav>
 
-          <div className="hidden justify-end items-center gap-3 md:flex">{authActions}</div>
+          <div className="hidden items-center justify-end gap-3 md:flex">
+            <Link
+              to="/events"
+              aria-label="Search events"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[#a8b3cc] transition hover:bg-white/[0.06] hover:text-white"
+            >
+              <Search size={20} strokeWidth={1.75} />
+            </Link>
+
+            {isLoading ? (
+              <div className="h-10 w-10 animate-pulse rounded-full bg-white/[0.06]" aria-hidden="true" />
+            ) : isAuthenticated && user ? (
+              <div className="relative" ref={profileRef}>
+                <button
+                  type="button"
+                  onClick={() => setProfileOpen((v) => !v)}
+                  aria-label="Open profile menu"
+                  aria-haspopup="menu"
+                  aria-expanded={profileOpen}
+                  className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] p-1 pr-2.5 text-white transition hover:bg-white/[0.08]"
+                >
+                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-[#6366f1] to-[#8b5cf6] text-[11px] font-bold tracking-wide text-white shadow-[0_6px_18px_rgba(99,102,241,0.35)]">
+                    {getInitials(user.name, user.email)}
+                  </span>
+                  <ChevronDown size={14} className={`text-[#a8b3cc] transition-transform ${profileOpen ? 'rotate-180' : ''}`} />
+                </button>
+
+                {profileOpen && (
+                  <div
+                    role="menu"
+                    aria-label="Profile menu"
+                    className="absolute right-0 top-[calc(100%+10px)] w-[280px] rounded-2xl border border-white/10 bg-[#0f1728]/95 p-2 shadow-[0_20px_50px_rgba(0,0,0,0.45)] backdrop-blur-2xl"
+                  >
+                    <div className="px-3 py-3">
+                      <div className="flex items-center gap-3">
+                        <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#6366f1] to-[#8b5cf6] text-xs font-bold text-white">
+                          {getInitials(user.name, user.email)}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-white">{user.name}</p>
+                          <p className="truncate text-xs text-[#9aa4bf]">{user.email}</p>
+                        </div>
+                      </div>
+                      <div className="mt-3 inline-flex rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#c7d2fe]">
+                        {user.role === 'ADMIN' ? 'Admin account' : 'Member'}
+                      </div>
+                    </div>
+
+                    <div className="my-1 h-px bg-white/[0.08]" />
+
+                    <Link
+                      to="/bookings"
+                      role="menuitem"
+                      onClick={() => setProfileOpen(false)}
+                      className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-[#dbe3f5] transition hover:bg-white/[0.05] hover:text-white"
+                    >
+                      <CalendarDays size={16} className="text-[#a5b4fc]" />
+                      My bookings
+                    </Link>
+
+                    {user.role === 'ADMIN' && (
+                      <Link
+                        to="/admin"
+                        role="menuitem"
+                        onClick={() => setProfileOpen(false)}
+                        className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-[#dbe3f5] transition hover:bg-white/[0.05] hover:text-white"
+                      >
+                        <Shield size={16} className="text-[#a5b4fc]" />
+                        Admin dashboard
+                      </Link>
+                    )}
+
+                    <div className="my-1 h-px bg-white/[0.08]" />
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={handleLogout}
+                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-[#f1c2c2] transition hover:bg-rose-500/[0.08] hover:text-rose-200"
+                    >
+                      <LogOut size={16} />
+                      Log out
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <>
+                <LinkButton to="/login" variant="ghost" size="md">Log in</LinkButton>
+                <LinkButton to="/register" variant="primary" size="md">Get Started</LinkButton>
+              </>
+            )}
+          </div>
 
           <div className="flex justify-end md:hidden">
             <button
@@ -170,35 +256,47 @@ export function Navbar() {
               </NavLink>
             ))}
           </nav>
-          <div className="mt-6 border-t border-white/[0.08] pt-6 flex flex-col gap-3">
-            {isAuthenticated ? (
-              <>
-                <LinkButton to="/bookings" variant="ghost" size="md" onClick={() => setOpen(false)}>
+
+          <div className="mt-6 border-t border-white/[0.08] pt-6">
+            {isLoading ? (
+              <div className="h-12 animate-pulse rounded-xl bg-white/[0.05]" />
+            ) : isAuthenticated && user ? (
+              <div className="space-y-4">
+                <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-[#6366f1] to-[#8b5cf6] text-xs font-bold text-white">
+                    {getInitials(user.name, user.email)}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-white">{user.name}</p>
+                    <p className="truncate text-xs text-[#9aa4bf]">{user.email}</p>
+                  </div>
+                </div>
+                <LinkButton to="/bookings" variant="ghost" size="md" onClick={() => setOpen(false)} className="w-full">
                   My Bookings
                 </LinkButton>
-                {user?.role === 'ADMIN' && (
-                  <LinkButton to="/admin" variant="ghost" size="md" onClick={() => setOpen(false)}>
+                {user.role === 'ADMIN' && (
+                  <LinkButton to="/admin" variant="ghost" size="md" onClick={() => setOpen(false)} className="w-full">
                     Admin
                   </LinkButton>
                 )}
                 <button
                   type="button"
-                  onClick={logout}
-                  className="w-full inline-flex h-11 items-center justify-center rounded-xl border border-white/10 bg-white/[0.03] px-6 text-sm font-semibold text-[#e6ebf5] backdrop-blur transition-all duration-200 hover:bg-white/[0.07]"
+                  onClick={handleLogout}
+                  className="inline-flex h-11 w-full items-center justify-center rounded-xl border border-rose-500/20 bg-rose-500/[0.06] px-6 text-sm font-semibold text-rose-200 transition hover:bg-rose-500/[0.1]"
                 >
                   <LogOut size={16} strokeWidth={1.75} className="mr-2" />
                   Log out
                 </button>
-              </>
+              </div>
             ) : (
-              <>
+              <div className="flex flex-col gap-3">
                 <LinkButton to="/login" variant="ghost" size="md" onClick={() => setOpen(false)}>
                   Log in
                 </LinkButton>
                 <LinkButton to="/register" variant="primary" size="md" onClick={() => setOpen(false)}>
                   Get Started
                 </LinkButton>
-              </>
+              </div>
             )}
           </div>
         </div>

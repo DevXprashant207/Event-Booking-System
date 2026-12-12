@@ -12,7 +12,7 @@ export function HomePage() {
     <div className="bg-[#070b14]">
       <HeroSection />
       <SearchBar />
-      <div className="mt-16 sm:mt-20">
+      <div className="pt-16 md:pt-24">
         <StatsStrip />
       </div>
       <FeaturedEventsSection />
