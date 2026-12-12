@@ -12,4 +12,5 @@ export interface AuthContextType {
   refreshUser: () => Promise<void>;
 }
 
+// Separate context file keeps Fast Refresh happy and avoids circular imports.
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);

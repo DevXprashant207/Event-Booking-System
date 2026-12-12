@@ -47,8 +47,8 @@ function getInitials(name?: string, email?: string) {
 }
 
 export function Navbar() {
-  const [open, setOpen] = useState(false);
-  const [profileOpen, setProfileOpen] = useState(false);
+  const [open, setOpen] = useState(false); // mobile nav drawer
+  const [profileOpen, setProfileOpen] = useState(false); // desktop profile dropdown
   const [scrolled, setScrolled] = useState(() => typeof window !== 'undefined' && window.scrollY > 16);
   const profileRef = useRef<HTMLDivElement | null>(null);
   const location = useLocation();
@@ -65,12 +65,11 @@ export function Navbar() {
     return () => { document.body.style.overflow = ''; };
   }, [open]);
 
-  // Close menus on route change without synchronous setState in effect body.
+  // Close menus on route change. Defer state update to avoid sync set-state-in-effect lint issues.
   const locationKeyRef = useRef(location.key);
   useEffect(() => {
     if (locationKeyRef.current === location.key) return;
     locationKeyRef.current = location.key;
-    // defer to next tick to avoid sync set-state-in-effect lint rule
     const t = window.setTimeout(() => {
       setOpen(false);
       setProfileOpen(false);
@@ -78,8 +77,7 @@ export function Navbar() {
     return () => window.clearTimeout(t);
   }, [location.key]);
 
-
-
+  // Desktop profile dropdown UX: close on outside click or Escape.
   useEffect(() => {
     if (!profileOpen) return;
     const onPointerDown = (e: MouseEvent) => {

@@ -15,6 +15,7 @@ export function createApp() {
   const app = express();
   const env = loadEnv(process.env);
 
+  // Allow local frontend origins (and configured FRONTEND_URL) for cookie-based browser auth.
   const allowedOrigins = new Set([
     env.FRONTEND_URL?.replace(/\/$/, '') || 'http://localhost:5173',
     'http://localhost:5173',
@@ -24,18 +25,19 @@ export function createApp() {
   app.use(helmet());
   app.use(cors({
     origin(origin, cb) {
-      // allow non-browser tools (no origin) and allowed frontend origins
+      // Allow non-browser clients (no Origin header) and trusted frontend origins.
       if (!origin || allowedOrigins.has(origin)) return cb(null, true);
       return cb(null, false);
     },
-    credentials: true,
+    credentials: true, // required for cross-origin cookie auth
   }));
   app.use(express.json());
-  app.use(cookieParser());
+  app.use(cookieParser()); // parses auth cookie for requireAuth/browser sessions
   if (process.env.NODE_ENV !== 'test') {
     app.use(morgan('dev'));
   }
 
+  // Lightweight liveness endpoint for local/dev checks and uptime probes.
   app.get('/health', (_req, res) => {
     res.status(200).json({
       success: true,
@@ -45,16 +47,19 @@ export function createApp() {
     });
   });
 
+  // Serve OpenAPI spec and Swagger UI for API exploration/manual testing.
   app.get('/api-docs.json', (_req, res) => {
     res.status(200).json(openApiSpec);
   });
   app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(openApiSpec));
 
+  // Feature routers.
   app.use('/api/auth', authRouter);
   app.use('/api/events', eventBookingRouter);
   app.use('/api/events', eventsRouter);
   app.use('/api/bookings', bookingsRouter);
 
+  // 404 + centralized error response formatting.
   app.use(notFoundHandler);
   app.use(errorHandler);
 

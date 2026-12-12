@@ -10,6 +10,7 @@ const AUTH_STORAGE_KEY = 'etbs_auth_sync';
 
 type AuthSyncMessage = { type: 'login' | 'logout'; at: number };
 
+/** Broadcast auth changes to other open tabs (BroadcastChannel + localStorage fallback). */
 function broadcastAuth(type: AuthSyncMessage['type']) {
   const msg: AuthSyncMessage = { type, at: Date.now() };
   try {
@@ -17,22 +18,27 @@ function broadcastAuth(type: AuthSyncMessage['type']) {
     bc.postMessage(msg);
     bc.close();
   } catch {
-    // ignore
+    // BroadcastChannel may be unavailable; storage event fallback below still works.
   }
   try {
-    // storage event fallback for cross-tab sync
+    // Triggers the `storage` event in other tabs (same-origin).
     localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(msg));
   } catch {
-    // ignore
+    // Ignore storage failures (private mode/quota) and keep current-tab auth working.
   }
 }
 
+/**
+ * App auth session provider.
+ * Source of truth is the server session cookie + /api/auth/me (not sessionStorage).
+ */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
   const navigate = useNavigate();
 
+  /** Re-fetch the current user from the server (used after OAuth callback/bootstrap flows). */
   const refreshUser = async () => {
     const { user: u } = await authApi.getMe();
     setUser(u);
@@ -40,6 +46,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let mounted = true;
+    // Bootstrap session on first load/refresh using the HttpOnly cookie.
     (async () => {
       try {
         const { user: u } = await authApi.getMe();
@@ -53,13 +60,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => { mounted = false; };
   }, []);
 
-  // Cross-tab auth sync (login/logout in another tab updates this tab)
+  // Cross-tab auth sync (login/logout in another tab updates this tab).
   useEffect(() => {
     const applyMessage = async (msg: AuthSyncMessage | null | undefined) => {
       if (!msg?.type) return;
       if (msg.type === 'logout') {
         setUser(null);
-        // If on protected page, router guard will redirect; also nudge to login for clarity
+        // If the user is on a protected page, move them to login immediately.
         if (window.location.pathname.startsWith('/bookings') || window.location.pathname.startsWith('/admin')) {
           navigate('/login', { replace: true });
         }
@@ -88,6 +95,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try { void applyMessage(JSON.parse(e.newValue) as AuthSyncMessage); } catch { /* ignore */ }
     };
     const onUnauthorized = () => {
+      // Axios interceptor emits this when any request gets a 401.
       setUser(null);
     };
 
@@ -132,7 +140,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await authApi.logout();
     } catch {
-      // even if request fails, clear local auth state
+      // Even if API logout fails, clear local auth state so the UI is not stuck.
     } finally {
       setUser(null);
       broadcastAuth('logout');
