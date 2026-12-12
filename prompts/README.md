@@ -1,22 +1,24 @@
-# Prompts / AI Chat History (Required)
+# Prompts / AI Chat History
 
-This folder must contain the **full, unedited AI chat history** for **every AI session used** for this assessment.
+This folder contains AI session history for this assessment.
 
-## Required by the assessment
-- Put exports/saved history here exactly as the tool exports it (`.md`, `.json`, `.jsonl`, `.txt`, etc.), **or** public share links.
-- Include **every session** used.
-- **Do not summarize, edit, or convert** the history.
-- You may redact credentials, personal information, and local file paths.
-- If a tool cannot export/store history, paste a complete copy of each conversation into a file in this folder and name the tool.
+## Structure
+- `opencode/` – OpenCode session export + cleaned English prompt list
+- `kilo/` – Kilo session export/history (add full unedited exports here)
 
-## What to add before submission
-- OpenCode session export(s) used for this project
-- Any ChatGPT/Gemini/Copilot Chat transcripts used
-- Any other AI tool session logs used
+## OpenCode (included)
+- `opencode/opencode-session-ses_d9f070a98ffeDBMLWabfEzZ6RC/` (full exported session records from local OpenCode DB; split into parts, not summarized/rewritten)
+  - `manifest.json`
+  - `part-001.jsonl` ... `part-004.jsonl`
+- `opencode/user-prompts-english.md` (all user prompts from this session, rewritten clearly in English; secrets redacted)
 
-## Suggested naming
-- `opencode-session-01.json` / `.md` / `.txt`
-- `chatgpt-session-01.md`
-- `copilot-chat-01.txt`
+### Export/redaction note
+- Source: local OpenCode session DB (`~/.local/share/opencode/opencode.db`, `session_message` rows for the project session).
+- Exported at record level and split into multiple `.jsonl` files for manageability.
+- Redactions applied only for secrets/credentials (JWT secret, Google client secret/id, DB URL, admin password values found in local env).
 
-> Compliance note: This README is only a placeholder. The actual exported histories still need to be added.
+## Kilo
+Kilo was reported as used. Place the full unedited Kilo chat history/export in `prompts/kilo/`.
+
+## If other AI tools were used
+Add their full exported chats here as separate files/folders (unaltered), or public share links in a text file.
