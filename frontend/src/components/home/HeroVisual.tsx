@@ -26,7 +26,7 @@ function TicketPoster({ event, isLoading: _isLoading }: TicketPosterProps) {
   const venue = event?.venue || 'Grand Arena, Mumbai';
   const date = event ? formatEventDateTime(event.eventDateTime) : '31 DEC 2026';
   const time = event ? formatEventTime(event.eventDateTime) : '8:00 PM';
-  const seat = event ? `A-${Math.floor(Math.random() * 20 + 1)} / 07` : 'A-12 / 07';
+  const seat = event ? `A-${(event.eventCode?.charCodeAt(0) || 12) % 20 + 1} / 07` : 'A-12 / 07';
   const eventCode = event?.eventCode || 'EVT-2026-00421';
 
   return (
