@@ -1,0 +1,13 @@
+{
+  "session_id": "ses_d9f070a98ffeDBMLWabfEzZ6RC",
+  "source": "OpenCode local DB export (redacted secrets from Backend/.env values)",
+  "total_messages": 580,
+  "chunk_size_lines": 150,
+  "parts": [
+    "part-001.jsonl",
+    "part-002.jsonl",
+    "part-003.jsonl",
+    "part-004.jsonl"
+  ],
+  "notes": "Full exported session records split into parts without summarization or content rewriting. Secrets redacted."
+}
