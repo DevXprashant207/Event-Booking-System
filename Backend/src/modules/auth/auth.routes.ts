@@ -9,6 +9,7 @@ export const authRouter = Router();
 
 authRouter.post('/register', validate(registerSchema), controller.register);
 authRouter.post('/login', validate(loginSchema), controller.login);
+authRouter.post('/logout', controller.logout);
 authRouter.get('/me', requireAuth, controller.me);
 authRouter.get('/admin-check', requireAuth, requireRole('ADMIN'), controller.adminCheck);
 authRouter.get('/google', controller.googleStart);
