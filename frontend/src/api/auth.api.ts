@@ -22,6 +22,10 @@ export async function login(input: LoginInput): Promise<AuthPayload> {
   return res.data.data;
 }
 
+export async function logout(): Promise<void> {
+  await api.post('/api/auth/logout');
+}
+
 export async function getMe(): Promise<{ user: User }> {
   const res = await api.get<{ success: true; data: { user: User } }>('/api/auth/me');
   return res.data.data;

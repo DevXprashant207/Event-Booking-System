@@ -8,6 +8,8 @@ import { BookingsPage } from '@/pages/BookingsPage';
 import { AdminPage } from '@/pages/AdminPage';
 import { EventsPage } from '@/pages/EventsPage';
 import { EventDetailPage } from '@/pages/EventDetailPage';
+import { AuthCallbackPage } from '@/pages/AuthCallbackPage';
+import { ProtectedRoute, AdminRoute } from '@/components/auth/ProtectedRoute';
 
 export const router = createBrowserRouter([
   {
@@ -19,8 +21,9 @@ export const router = createBrowserRouter([
       { path: 'events/:id', element: <EventDetailPage /> },
       { path: 'login', element: <LoginPage /> },
       { path: 'register', element: <RegisterPage /> },
-      { path: 'bookings', element: <BookingsPage /> },
-      { path: 'admin', element: <AdminPage /> },
+      { path: 'auth/callback', element: <AuthCallbackPage /> },
+      { path: 'bookings', element: <ProtectedRoute><BookingsPage /></ProtectedRoute> },
+      { path: 'admin', element: <AdminRoute><AdminPage /></AdminRoute> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },
