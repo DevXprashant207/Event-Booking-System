@@ -13,19 +13,21 @@ import { getApiErrorMessage } from '@/lib/api';
 
 export function EventsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [name, setName] = useState(searchParams.get('name') || searchParams.get('location') || '');
+  const [name, setName] = useState(searchParams.get('name') || '');
+  const [venue, setVenue] = useState(searchParams.get('venue') || searchParams.get('location') || '');
   const [category, setCategory] = useState(searchParams.get('category') || '');
   const [dateFrom, setDateFrom] = useState(searchParams.get('dateFrom') || searchParams.get('date') || '');
   const [dateTo, setDateTo] = useState(searchParams.get('dateTo') || '');
 
   const filters = useMemo(() => ({
-    name: searchParams.get('name') || searchParams.get('location') || undefined,
+    name: searchParams.get('name') || undefined,
+    venue: searchParams.get('venue') || searchParams.get('location') || undefined,
     category: searchParams.get('category') || undefined,
     dateFrom: searchParams.get('dateFrom') || searchParams.get('date') || undefined,
     dateTo: searchParams.get('dateTo') || undefined,
   }), [searchParams]);
 
-  const hasFilters = !!(filters.name || filters.category || filters.dateFrom || filters.dateTo);
+  const hasFilters = !!(filters.name || filters.venue || filters.category || filters.dateFrom || filters.dateTo);
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['events', 'browse', filters],
@@ -38,6 +40,7 @@ export function EventsPage() {
     e.preventDefault();
     const sp = new URLSearchParams();
     if (name.trim()) sp.set('name', name.trim());
+    if (venue.trim()) sp.set('venue', venue.trim());
     if (category.trim()) sp.set('category', category.trim());
     if (dateFrom) sp.set('dateFrom', dateFrom);
     if (dateTo) sp.set('dateTo', dateTo);
@@ -45,7 +48,7 @@ export function EventsPage() {
   };
 
   const clear = () => {
-    setName(''); setCategory(''); setDateFrom(''); setDateTo('');
+    setName(''); setVenue(''); setCategory(''); setDateFrom(''); setDateTo('');
     setSearchParams(new URLSearchParams());
   };
 
@@ -58,7 +61,7 @@ export function EventsPage() {
       />
 
       <form onSubmit={onSubmit} className="mt-12 rounded-[20px] border border-white/10 bg-[#121a2d]/80 p-4 md:p-6 shadow-[0_20px_60px_rgba(0,0,0,0.25)] backdrop-blur-2xl">
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-5">
           <label className="block">
             <span className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8f9bb6]">Search</span>
             <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Event name or keyword" className="h-12 w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 text-sm text-white placeholder:text-[#6f7c97] outline-none focus:border-[#6366f1]/60" />
@@ -66,6 +69,10 @@ export function EventsPage() {
           <label className="block">
             <span className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8f9bb6]">Category</span>
             <input value={category} onChange={(e) => setCategory(e.target.value)} placeholder="e.g. music" className="h-12 w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 text-sm text-white placeholder:text-[#6f7c97] outline-none focus:border-[#6366f1]/60" />
+          </label>
+          <label className="block">
+            <span className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8f9bb6]">Venue</span>
+            <input value={venue} onChange={(e) => setVenue(e.target.value)} placeholder="City or venue" className="h-12 w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 text-sm text-white placeholder:text-[#6f7c97] outline-none focus:border-[#6366f1]/60" />
           </label>
           <label className="block">
             <span className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8f9bb6]">From</span>
