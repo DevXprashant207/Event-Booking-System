@@ -101,6 +101,8 @@ jobs:
             -v "$VERIFY_STATE_DIR:/var/www/acme:ro" \
             event-booking-web:phase2 nginx -t
       - name: Stop smoke stack before ARM64 builds
+        env:
+          VERIFY_STATE_DIR: ${{ runner.temp }}/event-booking-phase3
         run: ./deploy/verify-local.sh stop
       - name: Install QEMU for ARM64 build validation
         uses: docker/setup-qemu-action@ce360397dd3f832beb865e1373c09c0e9f86d70a # v4.0.0
