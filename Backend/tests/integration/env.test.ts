@@ -35,4 +35,23 @@ describe('Environment configuration', () => {
       }),
     ).toThrow();
   });
+
+  it('requires a same-origin HTTPS OAuth callback and strong JWT in production', () => {
+    const production = {
+      ...baseEnv,
+      NODE_ENV: 'production',
+      FRONTEND_URL: 'https://example.cloudfront.net',
+      GOOGLE_CLIENT_ID: 'example-id',
+      GOOGLE_CLIENT_SECRET: 'example-value',
+      GOOGLE_CALLBACK_URL: 'https://example.cloudfront.net/api/auth/google/callback',
+      JWT_SECRET: 'unique-local-test-value-over-thirty-two-characters',
+    };
+    expect(validateEnv(production).NODE_ENV).toBe('production');
+    expect(() => validateEnv({ ...production, GOOGLE_CALLBACK_URL: 'http://localhost:3000/api/auth/google/callback' })).toThrow('same-origin HTTPS callback');
+    expect(() => validateEnv({ ...production, JWT_SECRET: 'short' })).toThrow();
+    expect(() => validateEnv({ ...production, JWT_SECRET: 'REPLACE_WITH_UNIQUE_RANDOM_VALUE_AT_LEAST_32_CHARACTERS' })).toThrow();
+    expect(() => validateEnv({ ...production, GOOGLE_CLIENT_SECRET: 'REPLACE_ME' })).toThrow();
+    expect(() => validateEnv({ ...production, DATABASE_URL: 'postgresql://postgres:REPLACE_ME@db:5432/event_booking' })).toThrow('example password');
+    expect(validateEnv({ ...production, GOOGLE_CLIENT_ID: '', GOOGLE_CLIENT_SECRET: '', GOOGLE_CALLBACK_URL: '' }).NODE_ENV).toBe('production');
+  });
 });

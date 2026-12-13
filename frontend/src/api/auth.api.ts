@@ -1,4 +1,5 @@
 import { api } from '@/lib/api';
+import { env } from '@/lib/env';
 import type { User, AuthPayload } from '@/types/api';
 
 export interface RegisterInput {
@@ -42,5 +43,5 @@ export async function adminCheck(): Promise<{ ok: boolean }> {
 
 /** Browser navigation endpoint that starts the Google OAuth redirect flow. */
 export function googleAuthUrl(): string {
-  return `${import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000'}/api/auth/google`;
+  return `${env.apiBaseUrl}/api/auth/google`;
 }

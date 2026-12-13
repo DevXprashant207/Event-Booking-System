@@ -36,7 +36,20 @@ export function validateEnv(rawEnv: NodeJS.ProcessEnv): Env {
       .join('; ');
     throw new Error(`Invalid environment configuration: ${issues}`);
   }
-  return parsed.data;
+  const env = parsed.data;
+  if (env.NODE_ENV === 'production') {
+    const errors: string[] = [];
+    if (env.DATABASE_URL.includes('REPLACE_ME')) errors.push('DATABASE_URL must not contain the example password');
+    if (env.JWT_SECRET.length < 32 || ['replace-with-a-long-random-secret', 'REPLACE_WITH_UNIQUE_RANDOM_VALUE_AT_LEAST_32_CHARACTERS'].includes(env.JWT_SECRET)) errors.push('JWT_SECRET must be a unique value of at least 32 characters');
+    if (!env.FRONTEND_URL.startsWith('https://')) errors.push('FRONTEND_URL must use HTTPS');
+    const googleConfigured = Boolean(env.GOOGLE_CLIENT_ID || env.GOOGLE_CLIENT_SECRET || env.GOOGLE_CALLBACK_URL);
+    if (googleConfigured) {
+      if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || env.GOOGLE_CLIENT_ID === 'REPLACE_ME' || env.GOOGLE_CLIENT_SECRET === 'REPLACE_ME') errors.push('Google OAuth requires both client ID and client secret');
+      if (env.GOOGLE_CALLBACK_URL !== `${env.FRONTEND_URL.replace(/\/$/, '')}/api/auth/google/callback`) errors.push('GOOGLE_CALLBACK_URL must be the same-origin HTTPS callback');
+    }
+    if (errors.length) throw new Error(`Invalid production configuration: ${errors.join('; ')}`);
+  }
+  return env;
 }
 
 /** Convenience wrapper for loading the current process environment. */

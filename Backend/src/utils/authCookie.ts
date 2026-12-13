@@ -1,5 +1,6 @@
 import type { Response } from 'express';
 import type { Env } from '../config/env';
+import jwt from 'jsonwebtoken';
 
 // Shared auth cookie name used by middleware (read) and auth controller (set/clear).
 export const AUTH_COOKIE_NAME = 'etbs_token';
@@ -19,13 +20,16 @@ export function getAuthCookieOptions(env: Env) {
     sameSite: 'lax' as const,
     path: '/',
     // Browser-side expiry; actual auth validity is still enforced by JWT verification.
-    maxAge: 7 * 24 * 60 * 60 * 1000,
+    maxAge: undefined as number | undefined,
   };
 }
 
 /** Sets the auth cookie after successful login/register/OAuth callback. */
 export function setAuthCookie(res: Response, token: string, env: Env) {
-  res.cookie(AUTH_COOKIE_NAME, token, getAuthCookieOptions(env));
+  const decoded = jwt.decode(token);
+  const expiresAt = decoded && typeof decoded === 'object' ? decoded.exp : undefined;
+  const maxAge = expiresAt ? Math.max(0, expiresAt * 1000 - Date.now()) : undefined;
+  res.cookie(AUTH_COOKIE_NAME, token, { ...getAuthCookieOptions(env), maxAge });
 }
 
 /** Clears the auth cookie on logout (options must match cookie scope). */
