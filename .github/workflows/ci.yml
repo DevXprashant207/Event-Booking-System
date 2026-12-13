@@ -252,12 +252,13 @@ jobs:
           frontend="$REGISTRY/$FRONTEND_REPOSITORY@${{ steps.frontend.outputs.digest }}"
           migration="$REGISTRY/$MIGRATION_REPOSITORY@${{ steps.migration.outputs.digest }}"
           command="aws s3 cp s3://event-booking-db-backups-prashant207/releases/${RELEASE_TAG}.tgz /tmp/event-booking-release.tgz --region ap-south-1 && install -d -m 0750 /opt/event-booking/releases/${RELEASE_TAG} && tar -xzf /tmp/event-booking-release.tgz -C /opt/event-booking/releases/${RELEASE_TAG} && bash /opt/event-booking/releases/${RELEASE_TAG}/deploy/deploy-ec2.sh '${RELEASE_TAG}' '${backend}' '${frontend}' '${migration}'"
+          ssm_parameters="$(printf '%s' "$command" | jq -Rs '{commands: [.] }')"
           command_id=$(aws ssm send-command \
             --instance-ids "$EC2_INSTANCE_ID" \
             --document-name AWS-RunShellScript \
             --comment "Deploy event-booking ${RELEASE_TAG}" \
             --timeout-seconds 1800 \
-            --parameters "commands=$command" \
+            --parameters "$ssm_parameters" \
             --query 'Command.CommandId' --output text)
           echo "SSM command: $command_id"
           for attempt in $(seq 1 180); do
