@@ -1,25 +1,65 @@
-# Phase 2 AWS deployment proposal (no resources provisioned)
+# Deployed AWS architecture
 
-The read-only STS check identified the existing `prashant-dev` IAM user in account `392815852487`. Target `ap-south-1` for regional resources. CloudFront is global. Confirm the account's remaining promotional credit, expiry, and eligible services in Billing before approving infrastructure; this review did not establish a credit balance. Set a monthly budget and alerts before creating billable resources. Credits cover only eligible charges and expire.
+This document describes the existing production deployment in AWS Mumbai (`ap-south-1`). It is a single EC2 host running Docker Compose, not the older proposed CloudFront/RDS topology.
 
-## Initial topology
+## Runtime architecture
 
-```text
-Browser --HTTPS--> CloudFront
-                     |-- static routes --> private S3 bucket (OAC)
-                     `-- /api/*, /health --> VPC origin --> private ARM64 EC2 :80
-                                                         |-- Nginx web --> backend :3000
-                                                         `-- backend --> private RDS PostgreSQL :5432
+```mermaid
+flowchart LR
+  Browser[Browser] -->|HTTPS / HTTP| SG[EC2 security group<br/>public web ingress]
+  SG --> Nginx[Nginx frontend container<br/>public ports 80 and 443]
+  Nginx -->|SPA assets and route fallback| Web[React static build]
+  Nginx -->|same-origin /api/*| Backend[Node.js / Express API<br/>private Docker network]
+  Backend -->|private PostgreSQL connection| DB[PostgreSQL container<br/>private Docker network]
+  DB -->|bind mount| EBS[Encrypted EBS<br/>mounted at /data]
+  EC2[Ubuntu 24.04 ARM64<br/>t4g.small] --- Nginx
+  EC2 --- Backend
+  EC2 --- DB
+  EC2 -->|instance role: pull images, resolve runtime secrets, upload backups| AWS[AWS services]
+  AWS --> ECR[Amazon ECR<br/>backend, frontend, migration]
+  AWS --> Secrets[AWS Secrets Manager]
+  AWS --> S3[S3 release bundles and database backups]
+  AWS --> SSM[Systems Manager Run Command]
 ```
 
-- CloudFront serves immutable React assets from a private S3 bucket with Block Public Access and origin access control. Use a viewer request rewrite for SPA routes in the static behavior. The `/api/*` behavior forwards all required methods, cookies, query strings, `Origin`, and authorization headers, and uses a cache policy with minimum TTL zero and caching disabled. This preserves the app's same-origin secure cookie flow. `/health` is routed to the app origin for deployment checks. Use HTTPS for viewers and for the VPC origin where supported by the chosen origin configuration.
-- Start with one `t4g.small` ARM64 EC2 instance in a private subnet as a CloudFront VPC origin, avoiding an ALB's fixed cost at low traffic. Its security group accepts port 80 only from the CloudFront VPC origin service-managed security group or managed prefix list. No SSH ingress; use SSM Session Manager. Keep Docker backend and database ports unpublished. Encrypt its EBS volume and grant a narrow instance role for image delivery, logging, and secret resolution.
-- Start with a small Single-AZ RDS PostgreSQL instance in private subnets with encrypted storage, automated backups, and a security group allowing 5432 only from EC2. Size after measuring actual use; Single-AZ is a cost choice with an availability tradeoff. Add Multi-AZ and a load-balanced app tier when traffic or uptime requirements justify them.
-- Store JWT, database, and OAuth credentials in AWS Secrets Manager with scoped access and rotation where supported. The deployment should resolve secrets at runtime into a root-readable mode `0600` environment file outside the repo using the project's `asm-exec` dynamic-reference rule. Do not put values in CloudFormation, Docker image layers, logs, or Git. Use an instance role rather than long-lived AWS keys on EC2.
-- Deliver three ARM64 images with one immutable tag. Run `prisma migrate deploy` once before starting the new app; keep migrations backward compatible because container rollback does not roll back schema. Publish the matching frontend `dist/` to S3 and invalidate relevant CloudFront paths. Use SSM for deployment, CloudWatch for logs and alerts, and explicit snapshot/restore drills for RDS.
+Nginx is the only application container publishing host ports. Backend port 3000 and PostgreSQL port 5432 are reachable only on private Compose networking. PostgreSQL data is stored under the verified `/data/postgres` EBS path; deployments must not reset or replace it. Container restart policies and bounded JSON logs are defined in the Compose files.
 
-## Cost and scaling gates
+## CI/CD architecture
 
-Estimate EC2, RDS compute and storage, EBS, S3, CloudFront transfer and requests, VPC endpoints or NAT, Secrets Manager, logs, and backup storage in the AWS Pricing Calculator for Mumbai before provisioning. Private EC2 needs an outbound plan for SSM, image delivery, updates, and logs; choose scoped VPC endpoints where possible and account for their hourly and data charges. Avoid assuming that credits cover every charge. A single EC2 and Single-AZ database are the low fixed-cost starting point; both are single points of failure. Add an ALB or multiple EC2 instances and RDS Multi-AZ when measured demand or uptime objectives require them.
+```mermaid
+flowchart LR
+  PR[Pull request or push to main] --> CI[GitHub Actions CI]
+  CI --> Tests[PostgreSQL service, backend tests/build, frontend tests/build]
+  Tests --> Compose[Isolated Compose smoke and Nginx validation]
+  Compose --> ARM[No-push linux/arm64 image builds]
+  Dispatch[Manual workflow_dispatch] --> OIDC[GitHub OIDC temporary credentials]
+  ARM --> Preflight[AWS OIDC and read-only SSM preflight]
+  OIDC --> Preflight
+  Preflight -->|confirm_deploy=true only| Publish[Build and push unique immutable images]
+  Publish --> ECR[Amazon ECR]
+  Publish --> Bundle[Upload deployment bundle to S3]
+  Bundle --> SSM[SSM Run Command]
+  ECR --> SSM
+  SSM --> Backup[Back up database to S3]
+  Backup --> Migrate[Prisma migrate deploy]
+  Migrate --> Rollout[Update backend and Nginx frontend]
+  Rollout --> Health[Health checks and deployed-release record]
+```
 
-Sources: [CloudFront VPC origins](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-vpc-origins.html), [CloudFront private S3 origins](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html), [RDS PostgreSQL pricing](https://aws.amazon.com/rds/postgresql/pricing/), [AWS promotional credit terms](https://aws.amazon.com/awscredits/).
+Pull requests and pushes to `main` run CI, isolated Compose validation, and ARM64 build validation without AWS deployment credentials. A push to `main` cannot deploy. Manual `workflow_dispatch` on `main` runs a read-only AWS preflight; production deployment is gated by `confirm_deploy=true` and successful prior jobs. The workflow pins third-party actions to commit SHAs, assumes the GitHub IAM role through OIDC, publishes unique release tags, and deploys images pinned by digest through SSM.
+
+## Deployment and recovery behavior
+
+`deploy/deploy-ec2.sh` verifies host configuration and `/data`, authenticates to ECR with the EC2 instance role, pulls the immutable images, writes a database backup to S3 before migrations, runs the migration image, and updates only backend/frontend containers. It checks Nginx and backend readiness and records the release. Application rollback restores prior image digests; it does not reverse database migrations. Migration failure recovery uses the pre-migration backup and a reviewed recovery procedure, never an automatic database reset.
+
+Production secrets are resolved at runtime into protected host files outside the repository. Secret values do not belong in image layers, workflow parameters, logs, or this documentation. Google OAuth is optional and not required for email/password login. Payment APIs remain deferred.
+
+## Operational constraints
+
+- The single EC2 host and local PostgreSQL container are single points of failure.
+- The t4g.small has limited memory; the Compose files enforce service memory bounds.
+- HTTP and HTTPS ingress terminate at Nginx. Backend and database ports are not published.
+- Persistent data is on EBS under `/data`; preserve it during deployment, rollback, and host maintenance.
+- Database backups and release bundles share the configured S3 bucket and use separate key prefixes.
+
+See [deployment commands and recovery](README.md) and [CI workflow](../.github/workflows/ci.yml).
