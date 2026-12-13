@@ -79,16 +79,18 @@ jobs:
     timeout-minutes: 35
     permissions:
       contents: read
-    env:
-      VERIFY_STATE_DIR: ${{ runner.temp }}/event-booking-phase3
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: Build and smoke-test isolated production Compose stack
+        env:
+          VERIFY_STATE_DIR: ${{ runner.temp }}/event-booking-phase3
         run: |
           set -euo pipefail
           ./deploy/verify-local.sh start
           ./deploy/verify-local.sh smoke
       - name: Check AWS Nginx configuration syntax
+        env:
+          VERIFY_STATE_DIR: ${{ runner.temp }}/event-booking-phase3
         run: |
           docker run --rm --network event-booking-phase2_private \
             -v "$GITHUB_WORKSPACE/frontend/nginx.aws.conf:/etc/nginx/nginx.conf:ro" \
