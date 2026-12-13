@@ -1,84 +1,65 @@
-# Event Ticket Booking System (Backend)
+# Backend
 
-Production-quality backend for an event ticket booking platform.
+TypeScript/Express API for account authentication, events, bookings, cancellations, and admin event management. Data is stored in PostgreSQL through Prisma.
 
-## Status
+## Requirements
 
-- **Phase 0-7:** Approved/complete (per implementation tracker)
-- **Phase 8:** In progress (Swagger/OpenAPI + Postman collection)
-- **Implementation:** Auth, events, bookings, cancellation, integration/security tests, and API docs tooling implemented.
+- Node.js 22 and npm
+- Docker Compose for local PostgreSQL
 
-## Tech Stack
+## Local setup
 
-- Node.js + TypeScript (strict)
-- Express.js
-- PostgreSQL + Prisma
-- JWT authentication + bcrypt (planned)
-- Google OAuth 2.0 (planned)
-- Zod validation
-- Jest + Supertest
-- Swagger/OpenAPI (planned)
-- Docker
+From the repository root:
 
-## Project Structure
-
-```text
-src/
-  config/        # env validation/config
-  middleware/    # error handlers (auth/validation later)
-  errors/        # AppError
-  modules/       # auth/users/events/bookings (Phase 3+)
-  app.ts         # Express app wiring
-  server.ts      # server bootstrap
-prisma/
-  schema.prisma  # Prisma schema (Phase 2 models)
-tests/
-  integration/   # Supertest integration tests
+```bash
+cd Backend
+npm ci
+cp .env.example .env
+docker compose up -d postgres postgres_test
+npm run prisma:generate
+npm run prisma:migrate
+npm run dev
 ```
 
-## Setup
+The API listens on `http://localhost:3000`. `Backend/.env.example` contains local-only database settings and placeholders. Set a unique `JWT_SECRET` in the ignored `.env` file. Do not put production secrets in this file or commit it.
 
-1. Install dependencies:
-   ```bash
-   npm install
-   ```
-2. Copy env file:
-   ```bash
-   cp .env.example .env
-   ```
-3. (Optional for now) start PostgreSQL with Docker:
-   ```bash
-   docker compose up -d postgres postgres_test
-   ```
+To create a local administrator, set `ADMIN_EMAIL` and a strong `ADMIN_PASSWORD` in the ignored `.env`, then run:
+
+```bash
+npm run prisma:seed
+```
+
+The seed requires both values, has no shared default account or password, hashes the configured password, and does not promote an existing non-admin account. Production deployments run migrations only and do not seed automatically.
+
+Google OAuth is implemented but optional. Configure `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL`, and `FRONTEND_URL` only when you have a configured OAuth client. Payment APIs and provider integration are deferred.
 
 ## Scripts
 
-- `npm run dev` - start dev server (tsx watch)
-- `npm run build` - TypeScript build
-- `npm start` - run built server
-- `npm test` - run tests
-- `npm run test:coverage` - run tests with coverage
-- `npm run lint` - ESLint
-- `npm run format:check` - Prettier check
-- `npm run prisma:generate` - generate Prisma client
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start the API with file watching |
+| `npm run build` | Compile the production backend |
+| `npm start` | Run the compiled API |
+| `npm run lint` | Run ESLint |
+| `npm test -- --watchman=false` | Run Jest and Supertest suites |
+| `npm run test:coverage -- --watchman=false` | Run backend tests and write coverage under `coverage/` |
+| `npm run prisma:generate` | Generate Prisma Client |
+| `npm run prisma:migrate` | Apply development migrations with Prisma Migrate |
+| `npm run prisma:migrate:deploy` | Apply committed migrations in CI/production |
+| `npm run prisma:seed` | Create the explicitly configured local admin |
 
-## Health Check
+Tests use the separate `event_booking_test` database on host port 5433. The database test container is defined by `Backend/docker-compose.yml`. Never point `DATABASE_URL_TEST` at the development or production database; integration test setup clears its tables.
 
-- `GET /health` -> `200` `{ "success": true, "data": { "status": "ok" } }`
+## API endpoints
 
-## API Docs (Phase 8)
+- `GET /health`: process liveness
+- `GET /ready`: database readiness
+- `GET /api-docs`: Swagger UI
+- `GET /api-docs.json`: OpenAPI document
+- Auth, event, booking, cancellation, and admin endpoints are listed in [API documentation](API_DOCUMENTATION.md).
 
-- Swagger UI: `http://localhost:3000/api-docs`
-- OpenAPI JSON: `http://localhost:3000/api-docs.json`
-- Postman collection: `postman/Event-Booking-System.postman_collection.json` (includes `baseUrl`, `userToken`, `adminToken`, `eventId`, `bookingId` variables)
+## Architecture and tests
 
-## Documentation
+Feature code is grouped under `src/modules/{auth,events,bookings}` into routes, controllers, validation, and services. Shared configuration, middleware, errors, and utilities live under `src/`. Integration tests are in `tests/integration/`; the suite exercises database-backed HTTP behavior, authentication, authorization, bookings, cancellations, and security cases.
 
-- `ARCHITECTURE.md`
-- `DATABASE_SCHEMA.md`
-- `API_ENDPOINT_SPECIFICATION.md`
-- `API_DOCUMENTATION.md`
-- `TESTING.md`
-- `PHASE_PLAN.md`
-- `CHANGELOG.md`
-- `IMPLEMENTATION_PROGRESS.md`
+See [ARCHITECTURE.md](ARCHITECTURE.md), [TESTING.md](TESTING.md), [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md), and [API_DOCUMENTATION.md](API_DOCUMENTATION.md) for detail.
