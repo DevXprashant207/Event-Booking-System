@@ -59,6 +59,8 @@ jobs:
         working-directory: Backend
         env:
           DATABASE_URL_TEST: postgresql://postgres:postgres@127.0.0.1:5432/event_booking_test?schema=public
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/event_booking_test?schema=public
+          JWT_SECRET: ci-only-jwt-secret-not-for-production-000000000000
         run: npm test -- --watchman=false
       - name: Install frontend dependencies
         working-directory: frontend
