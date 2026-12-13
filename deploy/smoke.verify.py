@@ -8,7 +8,7 @@ import urllib.parse
 import urllib.request
 import uuid
 
-BASE = "https://localhost:8443"
+BASE = "https://127.0.0.1:8443"
 CONTEXT = ssl._create_unverified_context()  # disposable localhost certificate only
 
 
