@@ -2,17 +2,21 @@
 # has no published port or persistent volume.
 services:
   backend:
+    pull_policy: never
     environment:
       DATABASE_URL: postgresql://postgres:${VERIFY_DB_PASSWORD}@db:5432/event_booking_verify?schema=public
     depends_on:
       db:
         condition: service_healthy
   migrate:
+    pull_policy: never
     environment:
       DATABASE_URL: postgresql://postgres:${VERIFY_DB_PASSWORD}@db:5432/event_booking_verify?schema=public
     depends_on:
       db:
         condition: service_healthy
+  web:
+    pull_policy: never
   db:
     image: postgres:16-alpine
     environment:
