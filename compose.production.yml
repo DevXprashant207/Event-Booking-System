@@ -32,7 +32,7 @@ services:
         condition: service_healthy
     ports:
       - "${APP_HTTP_PORT:-80}:80"
-    networks: [private]
+    networks: [private, edge]
     mem_limit: 96m
     security_opt: [no-new-privileges:true]
     logging: *bounded-logging
@@ -52,3 +52,5 @@ services:
 networks:
   private:
     internal: true
+  edge:
+    driver: bridge
