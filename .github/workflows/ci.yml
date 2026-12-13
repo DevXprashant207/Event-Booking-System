@@ -128,6 +128,8 @@ jobs:
       - name: Stop isolated verification stack
         if: always()
         continue-on-error: true
+        env:
+          VERIFY_STATE_DIR: ${{ runner.temp }}/event-booking-phase3
         run: ./deploy/verify-local.sh stop
 
   aws-preflight:

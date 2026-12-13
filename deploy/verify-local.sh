@@ -64,7 +64,7 @@ case "$action" in
     "${compose[@]}" up -d db
     "${compose[@]}" --profile migrate run --rm migrate
     "${compose[@]}" --profile migrate run --rm migrate npm run prisma:seed
-    "${compose[@]}" up -d backend web tls
+    "${compose[@]}" up -d --wait backend web tls
     "${compose[@]}" ps
     ;;
   stop)
