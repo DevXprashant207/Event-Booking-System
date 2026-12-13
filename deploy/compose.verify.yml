@@ -45,7 +45,7 @@ services:
       - ./deploy/nginx.verify.conf:/etc/nginx/nginx.conf:ro
       - ${VERIFY_TLS_CERT:?Set VERIFY_TLS_CERT}:/etc/nginx/tls/cert.pem:ro
       - ${VERIFY_TLS_KEY:?Set VERIFY_TLS_KEY}:/etc/nginx/tls/key.pem:ro
-    networks: [private]
+    networks: [edge]
     healthcheck:
       test: ["CMD-SHELL", "wget -q --no-check-certificate -O /dev/null https://127.0.0.1/nginx-health"]
       interval: 15s
