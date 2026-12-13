@@ -10,6 +10,7 @@ import { Section } from '@/components/ui/Section';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { Button } from '@/components/ui/Button';
 import { getApiErrorMessage } from '@/lib/api';
+import { eventSearchFiltersFromParams } from '@/lib/eventSearchFilters';
 
 export function EventsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -19,13 +20,7 @@ export function EventsPage() {
   const [dateFrom, setDateFrom] = useState(searchParams.get('dateFrom') || searchParams.get('date') || '');
   const [dateTo, setDateTo] = useState(searchParams.get('dateTo') || '');
 
-  const filters = useMemo(() => ({
-    name: searchParams.get('name') || undefined,
-    venue: searchParams.get('venue') || searchParams.get('location') || undefined,
-    category: searchParams.get('category') || undefined,
-    dateFrom: searchParams.get('dateFrom') || searchParams.get('date') || undefined,
-    dateTo: searchParams.get('dateTo') || undefined,
-  }), [searchParams]);
+  const filters = useMemo(() => eventSearchFiltersFromParams(searchParams), [searchParams]);
 
   const hasFilters = !!(filters.name || filters.venue || filters.category || filters.dateFrom || filters.dateTo);
 
