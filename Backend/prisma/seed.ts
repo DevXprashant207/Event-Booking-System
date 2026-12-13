@@ -7,6 +7,22 @@ export interface AdminSeedConfig {
   password: string;
 }
 
+export function adminSeedConfigFromEnv(env: NodeJS.ProcessEnv = process.env): AdminSeedConfig {
+  const email = env.ADMIN_EMAIL?.trim();
+  const password = env.ADMIN_PASSWORD;
+  if (!email || !password) {
+    throw new Error('ADMIN_EMAIL and ADMIN_PASSWORD are required to seed an admin');
+  }
+  if (password.length < 8) {
+    throw new Error('ADMIN_PASSWORD must be at least 8 characters');
+  }
+  return {
+    name: env.ADMIN_NAME?.trim() || 'System Admin',
+    email,
+    password,
+  };
+}
+
 export async function seedAdmin(prisma: PrismaClient, config: AdminSeedConfig): Promise<void> {
   const email = config.email.trim().toLowerCase();
   const existing = await prisma.user.findUnique({ where: { email } });
@@ -37,22 +53,12 @@ async function main() {
   if (!databaseUrl) {
     throw new Error('DATABASE_URL is required to run seed');
   }
-  if (process.env.NODE_ENV === 'production' && (!process.env.ADMIN_EMAIL || !process.env.ADMIN_PASSWORD)) {
-    throw new Error('ADMIN_EMAIL and ADMIN_PASSWORD are required to seed production');
-  }
+  const config = adminSeedConfigFromEnv();
 
   const prisma = new PrismaClient();
   try {
-    const name = process.env.ADMIN_NAME || 'System Admin';
-    const email = process.env.ADMIN_EMAIL || 'admin@example.com';
-    const password = process.env.ADMIN_PASSWORD || 'ChangeMe123!';
-
-    if (password.length < 8) {
-      throw new Error('ADMIN_PASSWORD must be at least 8 characters');
-    }
-
-    await seedAdmin(prisma, { name, email, password });
-    console.log(`Admin seed completed for ${email.toLowerCase()}`);
+    await seedAdmin(prisma, config);
+    console.log(`Admin seed completed for ${config.email.toLowerCase()}`);
   } finally {
     await prisma.$disconnect();
   }
