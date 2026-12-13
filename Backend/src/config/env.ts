@@ -19,10 +19,6 @@ const envSchema = z.object({
   GOOGLE_CLIENT_SECRET: z.string().optional().default(''),
   GOOGLE_CALLBACK_URL: z.string().url().optional().or(z.literal('')).default(''),
   FRONTEND_URL: z.string().url().optional().or(z.literal('')).default('http://localhost:5173'),
-  // Seed-admin defaults are used by the Prisma seed script.
-  ADMIN_NAME: z.string().optional().default('System Admin'),
-  ADMIN_EMAIL: z.string().email().optional().default('admin@example.com'),
-  ADMIN_PASSWORD: z.string().min(8).optional().default('ChangeMe123!'),
 });
 
 export type Env = z.infer<typeof envSchema>;
