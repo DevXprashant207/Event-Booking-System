@@ -1,0 +1,264 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      confirm_deploy:
+        description: Set true to run the main-branch production deployment after CI succeeds
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: event_booking_test
+        ports: [5432:5432]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d event_booking_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            Backend/package-lock.json
+            frontend/package-lock.json
+      - name: Install backend dependencies
+        working-directory: Backend
+        run: npm ci
+      - name: Generate Prisma client
+        working-directory: Backend
+        run: npm run prisma:generate
+      - name: Apply test database migrations
+        working-directory: Backend
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/event_booking_test?schema=public
+        run: npm run prisma:migrate:deploy
+      - name: Backend lint
+        working-directory: Backend
+        run: npm run lint
+      - name: Backend type check and production build
+        working-directory: Backend
+        run: npm run build
+      - name: Backend tests
+        working-directory: Backend
+        env:
+          DATABASE_URL_TEST: postgresql://postgres:postgres@127.0.0.1:5432/event_booking_test?schema=public
+        run: npm test -- --watchman=false
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+      - name: Frontend lint
+        working-directory: frontend
+        run: npm run lint
+      - name: Frontend tests
+        working-directory: frontend
+        run: npm test
+      - name: Frontend production build
+        working-directory: frontend
+        run: npm run build
+
+  container-validation:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    env:
+      VERIFY_STATE_DIR: ${{ runner.temp }}/event-booking-phase3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Build and smoke-test isolated production Compose stack
+        run: |
+          set -euo pipefail
+          ./deploy/verify-local.sh start
+          ./deploy/verify-local.sh smoke
+      - name: Check AWS Nginx configuration syntax
+        run: |
+          docker run --rm --network event-booking-phase2_private \
+            -v "$GITHUB_WORKSPACE/frontend/nginx.aws.conf:/etc/nginx/nginx.conf:ro" \
+            -v "$VERIFY_STATE_DIR/cert.pem:/etc/nginx/tls/fullchain.pem:ro" \
+            -v "$VERIFY_STATE_DIR/key.pem:/etc/nginx/tls/privkey.pem:ro" \
+            -v "$VERIFY_STATE_DIR:/var/www/acme:ro" \
+            event-booking-web:phase2 nginx -t
+      - name: Stop smoke stack before ARM64 builds
+        run: ./deploy/verify-local.sh stop
+      - name: Install QEMU for ARM64 build validation
+        uses: docker/setup-qemu-action@ce360397dd3f832beb865e1373c09c0e9f86d70a # v4.0.0
+      - uses: docker/setup-buildx-action@d7f5e7f509e45cec5c76c4d5afdd7de93d0b3df5 # v4.1.0
+      - name: Validate backend ARM64 image build (no push)
+        uses: docker/build-push-action@d08e5c354a6adb9ed34480a06d141179aa583294 # v7.0.0
+        with:
+          context: ./Backend
+          target: runtime
+          platforms: linux/arm64
+          push: false
+      - name: Validate migration ARM64 image build (no push)
+        uses: docker/build-push-action@d08e5c354a6adb9ed34480a06d141179aa583294 # v7.0.0
+        with:
+          context: ./Backend
+          target: migrate
+          platforms: linux/arm64
+          push: false
+      - name: Validate frontend ARM64 image build (no push)
+        uses: docker/build-push-action@d08e5c354a6adb9ed34480a06d141179aa583294 # v7.0.0
+        with:
+          context: ./frontend
+          platforms: linux/arm64
+          push: false
+      - name: Stop isolated verification stack
+        if: always()
+        continue-on-error: true
+        run: ./deploy/verify-local.sh stop
+
+  aws-preflight:
+    needs: [test, container-validation]
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: aws-actions/configure-aws-credentials@e3dd6a429d7300a6a4c196c26e071d42e0343502 # v4.0.2
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: event-booking-preflight-${{ github.run_id }}
+      - name: Confirm OIDC identity
+        env:
+          EXPECTED_ACCOUNT: ${{ vars.AWS_ACCOUNT_ID }}
+        run: |
+          actual=$(aws sts get-caller-identity --query Account --output text)
+          test "$actual" = "$EXPECTED_ACCOUNT"
+          echo "GitHub OIDC assumed the expected AWS account $actual"
+      - name: Verify SSM access and EC2 runtime without secrets
+        env:
+          EC2_INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
+        run: |
+          set -euo pipefail
+          command_id=$(aws ssm send-command \
+            --instance-ids "$EC2_INSTANCE_ID" \
+            --document-name AWS-RunShellScript \
+            --comment "Read-only Event Booking deployment preflight" \
+            --timeout-seconds 90 \
+            --parameters '{"commands":["set -eu","mountpoint -q /data","test -d /data/postgres","docker info --format \\\"{{.Architecture}}\\\"","docker ps --format \\\"{{.Names}} {{.Status}}\\\""]}' \
+            --query 'Command.CommandId' --output text)
+          echo "SSM preflight command: $command_id"
+          for attempt in $(seq 1 60); do
+            status=$(aws ssm get-command-invocation --command-id "$command_id" --instance-id "$EC2_INSTANCE_ID" --query Status --output text 2>/dev/null || true)
+            case "$status" in
+              Success) aws ssm get-command-invocation --command-id "$command_id" --instance-id "$EC2_INSTANCE_ID" --query '{Status:Status,Output:StandardOutputContent}' --output json; exit 0 ;;
+              Failed|TimedOut|Cancelled|Cancelling) aws ssm get-command-invocation --command-id "$command_id" --instance-id "$EC2_INSTANCE_ID" --query '{Status:Status,Details:StatusDetails,ResponseCode:ResponseCode,Error:StandardErrorContent}' --output json; exit 1 ;;
+            esac
+            sleep 5
+          done
+          echo "Timed out waiting for SSM preflight $command_id" >&2
+          exit 1
+
+  deploy:
+    needs: [test, container-validation, aws-preflight]
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      github.event_name == 'workflow_dispatch' &&
+      inputs.confirm_deploy == true
+    runs-on: ubuntu-latest
+    concurrency:
+      group: event-booking-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      REGISTRY: ${{ vars.AWS_ACCOUNT_ID }}.dkr.ecr.${{ vars.AWS_REGION }}.amazonaws.com
+      RELEASE_TAG: ${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: aws-actions/configure-aws-credentials@e3dd6a429d7300a6a4c196c26e071d42e0343502 # v4.0.2
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: event-booking-${{ github.run_id }}
+      - name: Verify AWS identity
+        run: aws sts get-caller-identity
+      - name: Login to ECR
+        env:
+          AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+        run: |
+          aws ecr get-login-password --region "$AWS_REGION" | docker login --username AWS --password-stdin "$REGISTRY"
+      - uses: docker/setup-qemu-action@ce360397dd3f832beb865e1373c09c0e9f86d70a # v4.0.0
+      - uses: docker/setup-buildx-action@d7f5e7f509e45cec5c76c4d5afdd7de93d0b3df5 # v4.1.0
+      - name: Build and push backend ARM64 image
+        id: backend
+        uses: docker/build-push-action@d08e5c354a6adb9ed34480a06d141179aa583294 # v7.0.0
+        with:
+          context: ./Backend
+          target: runtime
+          platforms: linux/arm64
+          push: true
+          tags: ${{ env.REGISTRY }}/${{ vars.ECR_BACKEND_REPOSITORY }}:${{ env.RELEASE_TAG }}
+      - name: Build and push migration ARM64 image
+        id: migration
+        uses: docker/build-push-action@d08e5c354a6adb9ed34480a06d141179aa583294 # v7.0.0
+        with:
+          context: ./Backend
+          target: migrate
+          platforms: linux/arm64
+          push: true
+          tags: ${{ env.REGISTRY }}/${{ vars.ECR_MIGRATION_REPOSITORY }}:${{ env.RELEASE_TAG }}
+      - name: Build and push frontend ARM64 image
+        id: frontend
+        uses: docker/build-push-action@d08e5c354a6adb9ed34480a06d141179aa583294 # v7.0.0
+        with:
+          context: ./frontend
+          platforms: linux/arm64
+          push: true
+          tags: ${{ env.REGISTRY }}/${{ vars.ECR_FRONTEND_REPOSITORY }}:${{ env.RELEASE_TAG }}
+      - name: Package deployment bundle
+        run: tar -czf "/tmp/release-${RELEASE_TAG}.tgz" compose.production.yml compose.aws.yml frontend/nginx.aws.conf deploy/deploy-ec2.sh deploy/rollback-ec2.sh deploy/backup-db.sh
+      - name: Upload deployment bundle
+        run: aws s3 cp "/tmp/release-${RELEASE_TAG}.tgz" "s3://event-booking-db-backups-prashant207/releases/${RELEASE_TAG}.tgz" --region "$AWS_REGION"
+      - name: Deploy via SSM and verify completion
+        env:
+          EC2_INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
+          BACKEND_REPOSITORY: ${{ vars.ECR_BACKEND_REPOSITORY }}
+          FRONTEND_REPOSITORY: ${{ vars.ECR_FRONTEND_REPOSITORY }}
+          MIGRATION_REPOSITORY: ${{ vars.ECR_MIGRATION_REPOSITORY }}
+        run: |
+          set -euo pipefail
+          backend="$REGISTRY/$BACKEND_REPOSITORY@${{ steps.backend.outputs.digest }}"
+          frontend="$REGISTRY/$FRONTEND_REPOSITORY@${{ steps.frontend.outputs.digest }}"
+          migration="$REGISTRY/$MIGRATION_REPOSITORY@${{ steps.migration.outputs.digest }}"
+          command="aws s3 cp s3://event-booking-db-backups-prashant207/releases/${RELEASE_TAG}.tgz /tmp/event-booking-release.tgz --region ap-south-1 && install -d -m 0750 /opt/event-booking/releases/${RELEASE_TAG} && tar -xzf /tmp/event-booking-release.tgz -C /opt/event-booking/releases/${RELEASE_TAG} && bash /opt/event-booking/releases/${RELEASE_TAG}/deploy/deploy-ec2.sh '${RELEASE_TAG}' '${backend}' '${frontend}' '${migration}'"
+          command_id=$(aws ssm send-command \
+            --instance-ids "$EC2_INSTANCE_ID" \
+            --document-name AWS-RunShellScript \
+            --comment "Deploy event-booking ${RELEASE_TAG}" \
+            --timeout-seconds 1800 \
+            --parameters "commands=$command" \
+            --query 'Command.CommandId' --output text)
+          echo "SSM command: $command_id"
+          for attempt in $(seq 1 180); do
+            status=$(aws ssm get-command-invocation --command-id "$command_id" --instance-id "$EC2_INSTANCE_ID" --query Status --output text 2>/dev/null || true)
+            case "$status" in
+              Success) echo "SSM deployment succeeded: $RELEASE_TAG"; exit 0 ;;
+              Failed|TimedOut|Cancelled|Cancelling) aws ssm get-command-invocation --command-id "$command_id" --instance-id "$EC2_INSTANCE_ID" --output json; exit 1 ;;
+            esac
+            sleep 10
+          done
+          echo "Timed out waiting for SSM command $command_id" >&2
+          exit 1

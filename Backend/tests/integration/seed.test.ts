@@ -61,4 +61,14 @@ describe('Database seed', () => {
     const admins = await prisma.user.findMany({ where: { email: 'admin@example.com' } });
     expect(admins).toHaveLength(1);
   });
+
+  it('refuses to promote an existing user with the configured admin email', async () => {
+    const user = await prisma.user.create({
+      data: { name: 'Existing User', email: 'admin@example.com', passwordHash: 'existing-hash' },
+    });
+    await expect(seedAdmin(prisma, {
+      name: 'System Admin', email: 'admin@example.com', password: 'ChangeMe123!',
+    })).rejects.toThrow('non-admin account');
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).role).toBe('USER');
+  });
 });

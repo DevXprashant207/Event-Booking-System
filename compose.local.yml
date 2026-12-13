@@ -1,0 +1,44 @@
+services:
+  backend:
+    build:
+      context: ./Backend
+      target: runtime
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/event_booking_dev?schema=public
+      FRONTEND_URL: http://localhost:8080
+    depends_on:
+      db:
+        condition: service_healthy
+  web:
+    build:
+      context: ./frontend
+      target: runtime
+      args:
+        VITE_API_BASE_URL: ''
+  migrate:
+    build:
+      context: ./Backend
+      target: migrate
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/event_booking_dev?schema=public
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: event_booking_dev
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d event_booking_dev"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    networks: [private]
+    volumes:
+      - local_postgres:/var/lib/postgresql/data
+volumes:
+  local_postgres:

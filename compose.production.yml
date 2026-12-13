@@ -1,0 +1,54 @@
+x-logging: &bounded-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+services:
+  backend:
+    platform: linux/arm64
+    image: ${BACKEND_IMAGE:-event-booking-backend:local}
+    restart: unless-stopped
+    env_file:
+      - ${APP_ENV_FILE:?Set APP_ENV_FILE to an absolute path outside the repository}
+    networks: [private]
+    mem_limit: 512m
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    logging: *bounded-logging
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 20s
+  web:
+    platform: linux/arm64
+    image: ${FRONTEND_IMAGE:-event-booking-web:local}
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${APP_HTTP_PORT:-80}:80"
+    networks: [private]
+    mem_limit: 96m
+    security_opt: [no-new-privileges:true]
+    logging: *bounded-logging
+  migrate:
+    platform: linux/arm64
+    profiles: [migrate]
+    image: ${MIGRATION_IMAGE:-event-booking-migrate:local}
+    env_file:
+      - ${APP_ENV_FILE:?Set APP_ENV_FILE to an absolute path outside the repository}
+    networks: [private]
+    restart: 'no'
+    mem_limit: 384m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    logging: *bounded-logging
+
+networks:
+  private:
+    internal: true

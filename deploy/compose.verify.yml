@@ -1,0 +1,46 @@
+# Isolated local production verification. The database uses container tmpfs and
+# has no published port or persistent volume.
+services:
+  backend:
+    environment:
+      DATABASE_URL: postgresql://postgres:${VERIFY_DB_PASSWORD}@db:5432/event_booking_verify?schema=public
+    depends_on:
+      db:
+        condition: service_healthy
+  migrate:
+    environment:
+      DATABASE_URL: postgresql://postgres:${VERIFY_DB_PASSWORD}@db:5432/event_booking_verify?schema=public
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${VERIFY_DB_PASSWORD:?Set VERIFY_DB_PASSWORD}
+      POSTGRES_DB: event_booking_verify
+    tmpfs:
+      - /var/lib/postgresql/data
+    networks: [private]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d event_booking_verify"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+  tls:
+    image: nginx:stable-alpine
+    depends_on:
+      web:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8443:443"
+    volumes:
+      - ./deploy/nginx.verify.conf:/etc/nginx/nginx.conf:ro
+      - ${VERIFY_TLS_CERT:?Set VERIFY_TLS_CERT}:/etc/nginx/tls/cert.pem:ro
+      - ${VERIFY_TLS_KEY:?Set VERIFY_TLS_KEY}:/etc/nginx/tls/key.pem:ro
+    networks: [private]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --no-check-certificate -O /dev/null https://127.0.0.1/nginx-health"]
+      interval: 15s
+      timeout: 3s
+      retries: 3

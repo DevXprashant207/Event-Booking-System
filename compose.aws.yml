@@ -1,0 +1,39 @@
+# Phase 3 proposal: single EC2 host with an EBS-backed PostgreSQL directory.
+services:
+  backend:
+    depends_on:
+      db:
+        condition: service_healthy
+  migrate:
+    depends_on:
+      db:
+        condition: service_healthy
+  web:
+    ports:
+      - "${APP_HTTPS_PORT:-443}:443"
+    volumes:
+      - ./frontend/nginx.aws.conf:/etc/nginx/nginx.conf:ro
+      - ${APP_TLS_DIR:?Set APP_TLS_DIR}:/etc/nginx/tls:ro
+      - ${APP_ACME_DIR:?Set APP_ACME_DIR}:/var/www/acme:ro
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: event_booking
+      POSTGRES_PASSWORD_FILE: /run/secrets/db-password
+    volumes:
+      - ${APP_DB_DATA_DIR:?Set APP_DB_DATA_DIR}:/var/lib/postgresql/data
+      - ${APP_DB_PASSWORD_FILE:?Set APP_DB_PASSWORD_FILE}:/run/secrets/db-password:ro
+    networks: [private]
+    mem_limit: 640m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d event_booking"]
+      interval: 10s
+      timeout: 5s
+      retries: 10

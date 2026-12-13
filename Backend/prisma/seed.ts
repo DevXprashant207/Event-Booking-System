@@ -12,12 +12,9 @@ export async function seedAdmin(prisma: PrismaClient, config: AdminSeedConfig): 
   const existing = await prisma.user.findUnique({ where: { email } });
 
   if (existing) {
-    // Idempotent: ensure role is ADMIN but do not overwrite password blindly.
+    // Never promote a self-registered account by matching the configured email.
     if (existing.role !== Role.ADMIN) {
-      await prisma.user.update({
-        where: { id: existing.id },
-        data: { role: Role.ADMIN, name: config.name },
-      });
+      throw new Error('Configured admin email already belongs to a non-admin account');
     }
     return;
   }
@@ -39,6 +36,9 @@ async function main() {
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) {
     throw new Error('DATABASE_URL is required to run seed');
+  }
+  if (process.env.NODE_ENV === 'production' && (!process.env.ADMIN_EMAIL || !process.env.ADMIN_PASSWORD)) {
+    throw new Error('ADMIN_EMAIL and ADMIN_PASSWORD are required to seed production');
   }
 
   const prisma = new PrismaClient();
