@@ -164,7 +164,7 @@ jobs:
             --document-name AWS-RunShellScript \
             --comment "Read-only Event Booking deployment preflight" \
             --timeout-seconds 90 \
-            --parameters '{"commands":["set -eu","mountpoint -q /data","test -d /data/postgres","docker info --format \\\"{{.Architecture}}\\\"","docker ps --format \\\"{{.Names}} {{.Status}}\\\""]}' \
+            --parameters '{"commands":["set -eu","mountpoint -q /data","test -d /data/postgres","docker info | grep Architecture:","docker ps"]}' \
             --query 'Command.CommandId' --output text)
           echo "SSM preflight command: $command_id"
           for attempt in $(seq 1 60); do
