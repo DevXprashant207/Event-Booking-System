@@ -44,7 +44,19 @@ case "$(findmnt -n -o TARGET -T "$APP_DB_DATA_DIR")" in /data|/data/*) ;; *) ech
 [[ -r "$APP_TLS_DIR/fullchain.pem" && -r "$APP_TLS_DIR/privkey.pem" ]] || { echo 'TLS certificate files are missing' >&2; exit 1; }
 [[ "$(stat -c '%u:%a' "$APP_TLS_DIR/privkey.pem")" == '0:600' ]] || { echo 'TLS private key must be root-owned mode 0600' >&2; exit 1; }
 
-compose=(docker compose --env-file "$compose_env" -f "$release_dir/compose.production.yml" -f "$release_dir/compose.aws.yml")
+compose=(docker compose --project-name event-booking --env-file "$compose_env" -f "$release_dir/compose.production.yml" -f "$release_dir/compose.aws.yml")
+# Release directories previously supplied Compose's implicit project name. Remove
+# those old project containers and networks before reusing the persistent PGDATA
+# bind mount. `down` deliberately omits --volumes so the EBS database is retained.
+for stale_dir in "$root"/releases/*; do
+  [[ -d "$stale_dir" && "$stale_dir" != "$release_dir" ]] || continue
+  [[ -f "$stale_dir/compose.production.yml" && -f "$stale_dir/compose.aws.yml" ]] || continue
+  stale_tag=${stale_dir##*/}
+  [[ "$stale_tag" =~ ^[A-Za-z0-9._-]+$ ]] || continue
+  docker compose --project-name "$stale_tag" --env-file "$compose_env" \
+    -f "$stale_dir/compose.production.yml" -f "$stale_dir/compose.aws.yml" \
+    down --remove-orphans
+done
 export APP_ENV_FILE APP_DB_DATA_DIR APP_DB_PASSWORD_FILE APP_TLS_DIR APP_ACME_DIR
 export BACKEND_IMAGE="$backend_image" FRONTEND_IMAGE="$frontend_image" MIGRATION_IMAGE="$migration_image"
 export APP_HTTP_PORT="${APP_HTTP_PORT:-80}" APP_HTTPS_PORT="${APP_HTTPS_PORT:-443}"
