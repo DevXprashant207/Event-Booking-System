@@ -65,7 +65,7 @@ install -d -m 0700 "$backup_dir"
 backup_file="$backup_dir/${tag}-$(date -u +%Y%m%dT%H%M%SZ).dump"
 "${compose[@]}" exec -T db pg_dump -Fc -U postgres -d event_booking > "$backup_file"
 test -s "$backup_file"
-"${compose[@]}" exec -T db pg_restore --list - < "$backup_file" >/dev/null
+"${compose[@]}" exec -T db pg_restore --list < "$backup_file" >/dev/null
 backup_key="backups/$(basename "$backup_file")"
 aws s3 cp "$backup_file" "s3://${BACKUP_S3_BUCKET}/${backup_key}" --region ap-south-1
 rm -f "$backup_file"
