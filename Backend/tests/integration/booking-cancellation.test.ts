@@ -69,7 +69,7 @@ describe('Booking cancellation (Phase 6)', () => {
   });
   beforeEach(async () => {
     await resetDb();
-  });
+  }, 15000);
   afterAll(async () => {
     await disconnectDb();
   });
