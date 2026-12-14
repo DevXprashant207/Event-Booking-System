@@ -34,7 +34,7 @@ describe('Database seed', () => {
     await seedAdmin(prisma, {
       name: 'System Admin',
       email: 'admin@example.com',
-      password: 'ChangeMe123!',
+      password: 'integration-only-password-9f3',
     });
 
     const admin = await prisma.user.findUnique({ where: { email: 'admin@example.com' } });
@@ -42,7 +42,7 @@ describe('Database seed', () => {
     expect(admin?.role).toBe('ADMIN');
     expect(admin?.name).toBe('System Admin');
     expect(admin?.passwordHash).toBeTruthy();
-    const matches = await bcrypt.compare('ChangeMe123!', admin!.passwordHash!);
+    const matches = await bcrypt.compare('integration-only-password-9f3', admin!.passwordHash!);
     expect(matches).toBe(true);
   });
 
@@ -50,12 +50,12 @@ describe('Database seed', () => {
     await seedAdmin(prisma, {
       name: 'System Admin',
       email: 'admin@example.com',
-      password: 'ChangeMe123!',
+      password: 'integration-only-password-9f3',
     });
     await seedAdmin(prisma, {
       name: 'System Admin',
       email: 'admin@example.com',
-      password: 'ChangeMe123!',
+      password: 'integration-only-password-9f3',
     });
 
     const admins = await prisma.user.findMany({ where: { email: 'admin@example.com' } });
@@ -67,7 +67,7 @@ describe('Database seed', () => {
       data: { name: 'Existing User', email: 'admin@example.com', passwordHash: 'existing-hash' },
     });
     await expect(seedAdmin(prisma, {
-      name: 'System Admin', email: 'admin@example.com', password: 'ChangeMe123!',
+      name: 'System Admin', email: 'admin@example.com', password: 'integration-only-password-9f3',
     })).rejects.toThrow('non-admin account');
     expect((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).role).toBe('USER');
   });

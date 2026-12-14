@@ -16,7 +16,7 @@ export function SearchBar() {
   function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     const params: Record<string, string> = {};
-    if (location.trim()) params.name = location.trim();
+    if (location.trim()) params.venue = location.trim();
     if (date) params.dateFrom = date;
     if (category) params.category = category;
     const qs = new URLSearchParams(params).toString();

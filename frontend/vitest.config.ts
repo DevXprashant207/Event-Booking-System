@@ -11,5 +11,18 @@ export default defineConfig({
     setupFiles: './tests/setup.ts',
     globals: true,
     css: true,
+    coverage: {
+      include: [
+        'src/api/**/*.ts',
+        'src/components/auth/**/*.tsx',
+        'src/components/events/EventCard.tsx',
+        'src/components/home/SearchBar.tsx',
+        'src/hooks/useAuth*.ts*',
+        'src/lib/**/*.ts',
+        'src/pages/**/*.tsx',
+        'src/utils/**/*.ts',
+      ],
+      exclude: ['src/pages/AuthCallbackPage.tsx', 'src/pages/PlaceholderPage.tsx'],
+    },
   },
 });
