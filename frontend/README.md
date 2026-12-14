@@ -1,32 +1,43 @@
-# React + TypeScript + Vite
+# Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React and TypeScript single-page application for event discovery, authentication, ticket booking, cancellation, and administrator event management.
 
-Currently, two official plugins are available:
+## Requirements
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Node.js 22 and npm
+- The backend API running at `http://localhost:3000` for local integration
 
-## React Compiler
+## Local development
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+From the repository root:
 
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+cd frontend
+npm ci
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Open `http://localhost:5173`. Vite proxies `/api` and `/health` to the local backend. `VITE_API_BASE_URL` is optional and defaults to the same origin; do not set it for the standard local setup or production Nginx deployment.
+
+## Commands
+
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start Vite development server |
+| `npm run lint` | Run Oxlint |
+| `npm test` | Run Vitest tests |
+| `npm run test:e2e` | Run Playwright tests when a Playwright browser setup is available |
+| `npm run build` | Type-check and create the production bundle in `dist/` |
+| `npm run preview` | Preview the production bundle locally |
+
+The API client uses same-origin `/api` routes and sends credentials for HTTP-only cookie sessions. Production Nginx serves SPA routes with an `index.html` fallback and proxies `/api/*` to the private backend.
+
+## Main areas
+
+- `src/pages/`: home, login/register, events, event details, bookings, and admin screens
+- `src/api/` and `src/lib/`: API calls, error handling, and query configuration
+- `src/hooks/`: authentication/session state and accessibility helpers
+- `src/components/`: shared layout, event, home, and UI components
+- `tests/`: Vitest and Testing Library coverage
+
+For repository-level setup, test results, deployment, and screenshots see the [root README](../README.md), [TEST_REPORT.md](../TEST_REPORT.md), and [screenshots/README.md](../screenshots/README.md).

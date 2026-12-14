@@ -1,5 +1,7 @@
 # Test Report
 
+Entries below are dated snapshots; later sections supersede earlier readiness statements. The newest local compliance verification is dated 2026-12-14.
+
 ## Phase 1 verification resumed: 2026-12-13
 
 - Docker Desktop daemon reachable (`docker info`); 18 GiB free on the workspace volume.
@@ -78,7 +80,7 @@ Additional checks run:
 
 - Backend `npm run lint`: passed.
 - Backend `npm run build`: passed.
-- Backend `DATABASE_URL_TEST=postgresql://postgres:postgres@localhost:5433/event_booking_test?schema=public npm test -- --watchman=false`: **12 suites / 81 tests passed** using the existing local test database.
+- Backend test suite using the isolated `event_booking_test` database on port 5433: **12 suites / 81 tests passed**. The test URL is intentionally omitted from this report.
 - Frontend `npm run lint`: passed.
 - Frontend `npm test`: **1 file / 1 test passed**.
 - Frontend `npm run build`: passed; Vite reported the existing large-chunk warning (HeroTicketScene is about 1.1 MB before gzip).
@@ -114,3 +116,27 @@ Read-only AWS CLI calls used profile `event-booking`; `sts get-caller-identity` 
 - Local Docker remains unavailable (`docker info` denied access to Docker Desktop socket). Backend lint/build passed; the backend test retry was blocked because PostgreSQL at `localhost:5433` was unavailable (Prisma P1001) and Supertest local bind was denied (EPERM). Frontend lint, test (1/1) and build passed. No production build or deployment ran.
 - GitHub Actions/OIDC cannot yet be exercised: `.github/workflows/ci.yml` is untracked and absent from `origin/main`; local `gh` authentication is invalid. AWS CLI SSM connectivity itself is verified, but GitHub OIDC assumption remains unverified.
 - Initial smoke through the public IPv4 must remain HTTPS with secure cookies. A certificate whose SAN includes the IP is needed for that smoke; do not disable secure cookies or redirect to HTTP. Production DB/password file, Compose settings, and TLS material were not inspected because that would expose secret-bearing local files.
+
+## Compliance fixes and current local verification: 2026-12-14
+
+- Admin seed now requires explicit `ADMIN_EMAIL` and `ADMIN_PASSWORD`; the runtime schema no longer carries seed-only defaults, and current docs, source and Postman collection contain no default admin password. Six focused environment/seed configuration tests passed. Changes were developed test-first: assertions failed before the environment-validation and seed helpers were hardened, then passed afterward.
+- Backend lint and TypeScript production build passed. The full backend suite ran against the verified isolated test container on port 5433: **13 suites / 84 tests passed**. Coverage: **88.36% statements, 67.14% branches, 87.50% functions, 89.44% lines**. The HTML report is in ignored local `Backend/coverage/`.
+- Frontend lint, production build, and Vitest passed (1 test). The matching Vitest V8 coverage provider was added; npm audit reported 0 vulnerabilities. Coverage: **48.88% statements, 41.92% branches, 50.74% functions, 51.39% lines**. The HTML report is in ignored local `frontend/coverage/`; only one existing smoke test exercises the app, so substantial test gaps remain.
+- Docker was unavailable inside the sandbox, but `docker info` succeeded with approved access. The existing test database container was already healthy; its configured target was verified as `event_booking_test` on port 5433 before the test suite cleared test rows. The development database on port 5432 and all Docker volumes were left untouched.
+- The first focused seed-helper coverage invocation alone reported 0% application source because the helper is in `prisma/seed.ts`, outside Jest's configured `src/**/*.ts` collection; the complete 13-suite run above is the valid backend coverage baseline.
+- The previously recorded GitHub CI/deployment run remains historical evidence; no new GitHub Actions run or production deployment was triggered for these changes.
+- Kilo completeness was verified against both the native CLI inventory and a read-only query of the local Kilo SQLite session/project tables: exactly one matching session was present, matching the sanitized 367-message export. The export was not transformed. Its credential-pattern scan found no matches.
+- A stale temporary admin password default was found in the runtime schema and removed. That value had already been exposed in earlier project material and should be treated as compromised: rotate any account or secret that reused it. Historical Git objects are unchanged; removing current copies does not erase that exposure.
+- The ignored, untracked local `Backend/.env` contains a Google OAuth client-secret setting. It was excluded from Git and from the working-tree scan; rotate that client secret if it was shared or exposed outside this local file. The current working-tree scan found zero AWS key IDs, GitHub tokens, Google client-secret patterns, private-key markers, or old admin-password matches in scanned files. This signature scan does not prove historical Git objects are clean.
+- Important gaps remain: frontend behavior coverage is minimal; current full backend integration coverage could not be measured; ChatGPT's original transcript is still pending from the owner. No historical TDD evidence was created or altered.
+
+## Assessment follow-up: frontend coverage and archive verification: 2026-12-14
+
+- Genuine local Red-Green-Refactor sequence: `fc08098` specified the landing-page venue search URL and failed against the old `name` parameter; `6fd4ab4` fixed venue filtering; `acba64c` extracted URL filter parsing and retained legacy query parameters. Each commit has a Codex co-author trailer. No historical commits were changed.
+- Frontend: **11 test files / 78 tests passed** with `npm test -- --coverage`. V8 coverage for the explicitly configured auth, API, event, page, and utility scope: **89.73% lines, 88.67% statements, 81.75% functions, 77.15% branches**. Google OAuth callback and unfinished placeholder page are excluded from this scope. Login, registration, session bootstrap/logout, route authorization, search, booking, cancellation, admin event operations, API error mapping, and client calls have behavior tests.
+- Frontend `npm run lint`: passed without warnings. `npm run build`: passed. Vite still reports the existing large 3D chunk (about 1.1 MB before gzip); no bundle refactor was attempted.
+- Backend `npm run test:coverage`: **13 suites / 84 tests passed** against the isolated `event_booking_test` PostgreSQL database on port 5433. Coverage: **89.44% lines, 88.36% statements, 87.50% functions, 67.14% branches**. The command verified the local test target before running. `npm run lint` and `npm run build` passed.
+- Codex source inventory had 18 local sessions; all eight with the repository working directory/path marker are archived. A record-by-record source comparison confirmed all **273 visible user/assistant messages** (including assistant commentary) and eight metadata records are present in native JSONL structure. Three previously exposed temporary admin password occurrences are redacted. Non-user-facing internal/tool records are excluded. No high-confidence credential signatures were found in the archived Codex transcripts.
+- The Kilo sanitized export remains the original user-provided JSON file. Its prior checks found one repository session, valid JSON and 367 messages; the local Kilo inventory/database corroboration is documented above. ChatGPT history is still pending from the owner.
+- Credential rotation: the previously exposed temporary admin password has been replaced in the ignored local `Backend/.env` with a newly generated value; the file remains untracked and has mode `0600`. Local Git history search still finds the old value in five prior commits, so changing current files does not remove the historical exposure. The same ignored file has a Google OAuth client-secret setting; no matching OAuth secret signature was found in the archived sessions or current repository files, so rotate it if the provider secret was shared elsewhere. The production secret could not be compared because `asm-exec` had no AWS credentials in this session; treat production as requiring rotation if that old value was used. No credential values are reproduced here.
+- Frontend test additions and archive/document updates remain uncommitted. The three RGR commits are local on `codex/frontend-coverage-tdd`; nothing was pushed or deployed.

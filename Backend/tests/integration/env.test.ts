@@ -11,15 +11,13 @@ describe('Environment configuration', () => {
     GOOGLE_CLIENT_ID: '',
     GOOGLE_CLIENT_SECRET: '',
     GOOGLE_CALLBACK_URL: 'http://localhost:3000/api/auth/google/callback',
-    ADMIN_NAME: 'Admin',
-    ADMIN_EMAIL: 'admin@example.com',
-    ADMIN_PASSWORD: 'ChangeMe123!',
   };
 
   it('parses valid environment variables', () => {
     const env = validateEnv(baseEnv);
 
     expect(env.NODE_ENV).toBe('test');
+    expect(Object.prototype.hasOwnProperty.call(env, 'ADMIN_PASSWORD')).toBe(false);
     expect(env.PORT).toBe(3000);
     expect(env.BCRYPT_SALT_ROUNDS).toBe(10);
     expect(env.DATABASE_URL).toContain('postgresql://');
